@@ -15,8 +15,17 @@
 | --- | --- | --- |
 | 题目、四步流程、运行测试、草稿区 | ✓ | ✓ |
 | 统计、成就、今日任务 | ✓ | ✓ |
-| 猫老师一问一答引导 | ✓ | ✗（需要 Claude 提供的 AI 能力） |
+| 猫老师一问一答引导 | ✓（用 Claude） | ✓（需要填自己的 Anthropic API Key） |
 | 进度保存到账号、多设备同步 | ✓ | ✗（只保存在当前浏览器） |
+
+## 在 Claude 以外使用猫老师
+
+在 GitHub Pages 等普通网页里打开时，点首页底部或做题页顶部的 **AI 设置**，填入自己的 Anthropic API Key：
+
+- Key 只保存在当前浏览器的 localStorage 里，网页直接用它请求 `api.anthropic.com`（带 `anthropic-dangerous-direct-browser-access` 请求头），不经过任何第三方服务器。
+- 费用记在 Key 所属的 Anthropic 账户上。可以在 [Anthropic Console](https://console.anthropic.com/settings/keys) 创建 Key，并设置用量上限。
+- 模型可选 Sonnet 5.5（默认）、Haiku 5.5、Opus 5.5，或者自己填模型名。
+- 不要在公用电脑上保存 Key；设置窗口里可以一键清除。
 
 ## 本地运行
 

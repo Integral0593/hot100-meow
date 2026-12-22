@@ -184,10 +184,11 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
  <div class="settings">
   <label>一刷每天新题 <select id="dailySel"><option value="3">3 道</option><option value="4">4 道</option></select></label>
+  <button id="aiBtn" class="soft" style="min-height:40px;padding:4px 14px" hidden>AI 设置</button><span id="aiNote"></span>
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-22 · 分开计时 + 统计 + 成就</div>
+ <div class="ver">版本 2026-12-22b · 支持填自己的 API Key</div>
 </main>
 </div>
 
@@ -291,6 +292,7 @@ button.soft{background:var(--bg);border:2px solid var(--teal);color:var(--teal);
 .scratch input[type=checkbox]{width:18px;height:18px}
 .scout{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px}
 .scout .v{color:var(--teal);font-weight:600}.scout .e{color:var(--red)}.scout .m{color:var(--mut)}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}.fld input,.fld select{font-weight:400;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
 .waitbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.waitbar button{min-height:36px;padding:2px 14px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 </style>
@@ -1003,11 +1005,93 @@ async function runScratch() {
 }
 
 /* ---------- 喵老师（Claude） ---------- */
-async function getSample() {
-  if (S.sample !== undefined) return S.sample;
-  try { S.sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch { S.sample = null; }
-  return S.sample;
+/* ---------- AI 来源：在 Claude 里用 Claude；在普通网页里用自己的 Anthropic API Key ---------- */
+const BYOK_MODELS = [["claude-sonnet-5-5", "Claude Sonnet 5.5（推荐，均衡）"], ["claude-haiku-5-5", "Claude Haiku 5.5（最便宜、最快）"], ["claude-opus-5-5", "Claude Opus 5.5（最强、最贵）"]];
+const byokGet = () => { try { return JSON.parse(localStorage.getItem("hot100cat:byok") || "null"); } catch { return null; } };
+const byokSet = v => { try { v ? localStorage.setItem("hot100cat:byok", JSON.stringify(v)) : localStorage.removeItem("hot100cat:byok"); } catch {} };
+let claudeSample;   // undefined: 还没问过；null: 不在 Claude 里
+async function claudeSampleFn() {
+  if (claudeSample !== undefined) return claudeSample;
+  try { claudeSample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch { claudeSample = null; }
+  return claudeSample;
 }
+function byokSample(cfg) {
+  return async function (input, opts = {}) {
+    let messages = typeof input === "string" ? [{role:"user", content:input}] : input.map(m => ({role:m.role, content:m.content}));
+    const merged = [];
+    for (const m of messages) { const l = merged[merged.length - 1]; if (l && l.role === m.role) l.content += "\n\n" + m.content; else merged.push({...m}); }
+    let res;
+    try {
+      res = await fetch("https://api.anthropic.com/v1/messages", {method:"POST", signal:opts.signal,
+        headers:{"content-type":"application/json", "x-api-key":cfg.key, "anthropic-version":"2023-06-01", "anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model:cfg.model || BYOK_MODELS[0][0], max_tokens:opts.maxTokens || 2048, stream:true, messages:merged})});
+    } catch (e) {
+      if (e && e.name === "AbortError") throw {code:"cancelled", message:"cancelled"};
+      throw {code:"network", message:String(e && e.message || e)};
+    }
+    if (!res.ok) {
+      let msg = ""; try { const j = await res.json(); msg = (j.error && j.error.message) || ""; } catch {}
+      const code = res.status === 401 || res.status === 403 ? "byok_auth" : res.status === 429 ? "rate_limited" : res.status === 404 || res.status === 400 ? "byok_bad" : "upstream_error";
+      throw {code, message:msg || ("HTTP " + res.status)};
+    }
+    const rd = res.body.getReader(), dec = new TextDecoder();
+    let buf = "", text = "", stop = "";
+    try {
+      for (;;) {
+        const {done, value} = await rd.read(); if (done) break;
+        buf += dec.decode(value, {stream:true});
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line.startsWith("data:")) continue;
+          let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+          if (ev.type === "content_block_delta" && ev.delta && ev.delta.type === "text_delta") { text += ev.delta.text; opts.onText && opts.onText({text, delta:ev.delta.text}); }
+          else if (ev.type === "message_delta" && ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason;
+          else if (ev.type === "error") throw {code:"upstream_error", message:(ev.error && ev.error.message) || "stream error", text};
+        }
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") throw {code:"cancelled", message:"cancelled", text};
+      throw e && e.code ? e : {code:"network", message:String(e), text};
+    }
+    if (!text.trim()) throw {code:"empty_completion", message:"empty"};
+    return {text, truncated:stop === "max_tokens"};
+  };
+}
+async function getSample() {
+  const c = await claudeSampleFn();
+  if (c) return c;
+  const cfg = byokGet();
+  return cfg && cfg.key ? byokSample(cfg) : null;
+}
+const inClaude = () => claudeSample != null;
+function aiStatusText() {
+  if (claudeSample) return "AI：使用 Claude（在 Claude 里打开）";
+  const cfg = byokGet();
+  if (cfg && cfg.key) return "AI：使用你的 API Key · " + (BYOK_MODELS.find(m => m[0] === cfg.model) || [cfg.model, cfg.model])[1].replace(/（.*）/, "");
+  return claudeSample === undefined ? "" : "AI：还没设置（点“AI 设置”）";
+}
+function openAiSettings(reason) {
+  const cfg = byokGet() || {}, model = cfg.model || BYOK_MODELS[0][0], custom = !BYOK_MODELS.some(m => m[0] === model);
+  modal(`<div class="card aiset">${catSVG("think", 56, "black")}<h2 style="font-size:24px">AI 设置：用你自己的 API Key</h2>
+${reason ? `<p class="bad-t">${esc(reason)}</p>` : ""}
+<p>在 Claude 里打开本页时，猫老师用的是 Claude，不用设置。在其他地方打开（比如 GitHub Pages），需要填你自己的 <b>Anthropic API Key</b>，猫老师才能说话。</p>
+<ul class="note" style="margin:0;padding-left:1.2em;line-height:1.7">
+<li>Key 只保存在<b>这个浏览器</b>里，不会上传到别处；网页直接用它请求 Anthropic 的接口。</li>
+<li>费用记在你自己的 Anthropic 账户上。在 <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console</a> 创建 Key，建议给它设一个用量上限。</li>
+<li>不要在公用电脑上保存 Key。用完可以点“清除 Key”。</li></ul>
+<label class="fld">API Key<input type="password" id="byKey" autocomplete="off" spellcheck="false" placeholder="sk-ant-..." value="${esc(cfg.key || "")}"></label>
+<label class="fld">模型<select id="byModel">${BYOK_MODELS.map(([v, n]) => `<option value="${v}" ${v === model ? "selected" : ""}>${n}</option>`).join("")}<option value="__custom" ${custom ? "selected" : ""}>自定义模型名…</option></select></label>
+<label class="fld" id="byCustomWrap" ${custom ? "" : "hidden"}>自定义模型名<input id="byCustom" autocomplete="off" spellcheck="false" value="${custom ? esc(model) : ""}" placeholder="例如 claude-sonnet-5-5"></label>
+<p class="note" id="byMsg"></p>
+<div class="row"><button id="byClear">清除 Key</button><button id="byTest">测试连接</button><button data-close>关闭</button><button class="pri" id="bySave">保存</button></div></div>`);
+}
+function readAiForm() {
+  const key = ($("#byKey").value || "").trim(), sel = $("#byModel").value;
+  const model = sel === "__custom" ? ($("#byCustom").value || "").trim() : sel;
+  return {key, model:model || BYOK_MODELS[0][0]};
+}
+const AI_ERR = {byok_auth:"API Key 不对，或者已经失效。点“AI 设置”检查一下。", byok_bad:"请求被拒绝了：模型名可能不对。点“AI 设置”换个模型试试。", network:"连不上 Anthropic 的服务器，检查一下网络。", rate_limited:"请求太频繁，或者账户额度用完了，过一会儿再试。"};
 const SYS = `你是“喵老师”，一只耐心、说话温柔的小猫算法老师。学生是算法小白，正在用 Python 刷 LeetCode Hot 100，准备实习笔试和面试。你用中文、一问一答的方式，带她把思路原理弄懂、把代码自己写对。
 
 【总原则】
@@ -1081,7 +1165,7 @@ async function ask(action, opt = {}) {
   const {p, r} = cur, step = r.step;
   touch(p, r);
   const sample = await getSample();
-  if (!sample) { toast("喵老师只能在 Claude 里打开本页时使用"); return; }
+  if (!sample) { openAiSettings("还没设置 AI：填入你的 Anthropic API Key 后，猫老师就能说话了。"); return; }
   const hist = r.chat[step];
   if (opt.user != null) hist.push({r:"u", t:opt.user, tag:opt.tag || ""});
   const upto = opt.user != null ? hist.length - 1 : hist.length;
@@ -1101,7 +1185,7 @@ async function ask(action, opt = {}) {
     r.chat[step].push({r:"a", t:clean(raw) || (r.passed[step] ? "这一步完成啦！点上面的按钮进入下一步吧。" : "喵？我刚才走神了，你能再说一次吗？")});
   } catch (e) {
     const code = e && e.code;
-    if (code !== "cancelled") r.chat[step].push({r:"a", t: code === "rate_limited" ? "喵老师有点累了（额度暂时用完），过一会儿再来吧。" : code === "not_granted" ? "需要允许本页使用 Claude，喵老师才能说话。刷新页面后，在弹出的授权提示里点允许。" : `喵老师刚才没接上话，再发一次试试。（错误代码：${code || "unknown"}）`, err:true});
+    if (code !== "cancelled") r.chat[step].push({r:"a", t: code === "rate_limited" ? "喵老师有点累了（额度暂时用完），过一会儿再来吧。" : code === "not_granted" ? "需要允许本页使用 Claude，喵老师才能说话。刷新页面后，在弹出的授权提示里点允许。" : AI_ERR[code] ? AI_ERR[code] + (e.message && code !== "network" ? `（${e.message}）` : "") : `喵老师刚才没接上话，再发一次试试。（错误代码：${code || "unknown"}）`, err:true});
     else r.chat[step].push({r:"a", t:"（已停止）", err:true});
   }
   busy = false; aborter = null;
@@ -1121,7 +1205,7 @@ const CRIT = {1:"正确走完例子得到答案，并能说出关键步骤的理
 async function judge() {
   const {p, r} = cur, step = r.step;
   const sample = await getSample();
-  if (!sample) return {err:"老师只能在 Claude 里打开本页时使用"};
+  if (!sample) return {err:"还没设置 AI。点页面上的“AI 设置”填入 API Key 后，老师才能检查。"};
   busy = true; busySince = Date.now(); renderPanel();
   aborter = new AbortController();
   const convo = r.chat[step].slice(-30).map(m => (m.r === "u" ? "学生：" : "老师：") + m.t).join("\n");
@@ -1174,7 +1258,7 @@ function renderProblem() {
   $("#ptop").innerHTML = `<a class="back" href="#">← 首页</a><h1>${p.id}. ${esc(p.t)}</h1>
 <span class="chip">${esc(p.cat)}</span><span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span>
 <span class="timer" id="timer" title="首刷和每次复习分开计时；只在你操作这个窗口时计时"></span>
-<button id="flagBtn" aria-pressed="${r.flagged}">${r.flagged ? "已标为错题" : "标为错题"}</button>
+<button id="flagBtn" aria-pressed="${r.flagged}">${r.flagged ? "已标为错题" : "标为错题"}</button>${claudeSample === null ? `<button id="aiBtn2">AI 设置</button>` : ""}
 <a href="https://leetcode.cn/problems/${esc(p.slug)}/" target="_blank" rel="noopener" style="color:var(--bandink)">力扣原题 ↗</a>`;
   tick(true);
   renderSteps();
@@ -1183,7 +1267,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-22 · 分开计时 + 统计 + 成就</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-22b · 支持填自己的 API Key</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1466,6 +1550,17 @@ document.addEventListener("click", e => {
     }
     case "goNext": goNext(false); break;
     case "goForce": closeModal(); goNext(true); break;
+    case "aiBtn": case "aiBtn2": openAiSettings(); break;
+    case "bySave": { const v = readAiForm(); if (!v.key) { $("#byMsg").textContent = "请先填入 API Key。"; break; } byokSet(v); closeModal(); renderAiNote(); toast("已保存。猫老师会用你的 API Key。"); break; }
+    case "byClear": byokSet(null); $("#byKey").value = ""; $("#byMsg").textContent = "已清除这个浏览器里保存的 Key。"; renderAiNote(); break;
+    case "byTest": {
+      const v = readAiForm(), msg = $("#byMsg");
+      if (!v.key) { msg.textContent = "请先填入 API Key。"; break; }
+      msg.className = "note"; msg.textContent = "正在测试…";
+      byokSample(v)("只回复一个字：喵", {maxTokens:20}).then(r => { msg.className = "note ok-t"; msg.textContent = "连接成功！模型回复：" + r.text.trim().slice(0, 40); })
+        .catch(e => { msg.className = "note bad-t"; msg.textContent = (AI_ERR[e.code] || "测试失败。") + (e.message ? "（" + e.message + "）" : ""); });
+      break;
+    }
     case "achMore": achAll = !achAll; renderAch(); break;
     case "scRun": runScratch(); break;
     case "scReset": PY.reset().catch(() => {}); cur.scOut = '<span class="m">变量已清空。</span>'; $("#scOut").innerHTML = cur.scOut; break;
@@ -1495,7 +1590,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "say" && cur) cur.draft = e.target.value; });
 document.addEventListener("toggle", e => { if (e.target.id === "scDet" && cur) { cur.scOpen = e.target.open; if (e.target.open) { if (scm) setTimeout(() => scm.refresh(), 0); PY.warm(); } } }, true);
-document.addEventListener("change", e => { if (e.target.id === "scInc" && cur) cur.scInc = e.target.checked; });
+document.addEventListener("change", e => { if (e.target.id === "scInc" && cur) cur.scInc = e.target.checked; if (e.target.id === "byModel") $("#byCustomWrap").hidden = e.target.value !== "__custom"; });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#modal").hidden) closeModal();
   if (e.target.id === "say" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#sendBtn").click(); }
@@ -1518,6 +1613,11 @@ function route() {
 addEventListener("hashchange", route);
 addEventListener("pagehide", () => { flushSaves(); if (statsTimer) saveStats(true); });
 
+function renderAiNote() {
+  const b = $("#aiBtn"), n = $("#aiNote");
+  if (b) b.hidden = claudeSample !== null;
+  if (n) n.textContent = aiStatusText();
+}
 /* ---------- 启动 ---------- */
 let booted = false;
 async function boot(hot) {
@@ -1538,6 +1638,7 @@ async function boot(hot) {
   const storeDone = initStore().catch(() => {});
   await Promise.race([storeDone, new Promise(r => setTimeout(r, 8000))]);
   S.ready = true;
+  claudeSampleFn().then(() => { renderAiNote(); if (cur && view === "prob" && claudeSample === null) renderProblem(); });
   setTimeout(() => { checkAch(true); achBooted = true; }, 1500);
   for (const p of P) { const r = S.recs["p" + p.id]; if (r && isPhantom(r)) { r.status = "new"; r.started = null; saveRec(p.id, true); } }
   route();
