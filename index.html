@@ -184,11 +184,12 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
  <div class="settings">
   <label>一刷每天新题 <select id="dailySel"><option value="3">3 道</option><option value="4">4 道</option></select></label>
+  <button id="bkBtn" style="min-height:40px;padding:4px 14px">导出 / 导入进度</button>
   <button id="aiBtn" class="soft" style="min-height:40px;padding:4px 14px" hidden>AI 设置</button><span id="aiNote"></span>
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-22b · 支持填自己的 API Key</div>
+ <div class="ver">版本 2026-12-22c · 进度导出 / 导入</div>
 </main>
 </div>
 
@@ -1267,7 +1268,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-22b · 支持填自己的 API Key</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-22c · 进度导出 / 导入</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1425,7 +1426,7 @@ function finish(res) {
 <div class="row" style="justify-content:center"><button data-close>看测试详情</button><button class="pri" data-go="home">回首页</button></div></div>`);
 }
 function modal(html) { const m = $("#modal"); m.innerHTML = html; m.hidden = false; const b = m.querySelector("button"); if (b) b.focus(); }
-function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; }
+function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; if (view === "home" && S.ready) renderHome(); }
 function showRef(force) {
   const {p, r} = cur;
   const early = timerMode(r) === "first" && r.time < 1800;
@@ -1493,6 +1494,60 @@ ${st === 4 ? `<p class="note">如果仍然进入，这次会算作“用了提�
 
 const pyStat = st => st.stage === "ready" ? "Python 已就绪 · Tab 缩进 4 格" : st.stage === "download" ? `Python 下载中 ${Math.round(Math.min(st.got, st.total) / st.total * 100)}%` : st.stage === "init" ? "Python 启动中…" : st.stage === "error" ? "Python 未就绪（运行时会重试）" : "Tab 缩进 4 格";
 PY.on(st => { const e = $("#pyStat"); if (e) e.textContent = pyStat(st); });
+/* ---------- 进度备份：导出 / 导入 ---------- */
+function exportJSON() {
+  const recs = {};
+  for (const [k, r] of Object.entries(S.recs)) if (r.status !== "new" || (r.log || []).length) recs[k] = snapshotRec(r);
+  return JSON.stringify({app:"hot100-meow", v:1, at:new Date().toISOString(), recs, stats:S.stats, settings:S.settings});
+}
+const backupName = () => `hot100-meow-progress-${today()}.json`;
+async function downloadBackup() {
+  const data = exportJSON(), name = backupName(), msg = $("#bkMsg");
+  try {
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if (dl) { await dl.save({filename:name, data}); msg.className = "note ok-t"; msg.textContent = "已保存：" + name; return; }
+  } catch (e) { msg.className = "note bad-t"; msg.textContent = "没有保存成功" + (e && e.code ? "（" + e.code + "）" : "") + "。可以改用“复制到剪贴板”。"; return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], {type:"application/json"})); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg.className = "note ok-t"; msg.textContent = "已下载：" + name;
+}
+function importJSON(text) {
+  let o;
+  try { o = JSON.parse(text); } catch { throw new Error("这不是有效的备份内容（JSON 格式不对）"); }
+  if (!o || o.app !== "hot100-meow" || !o.recs) throw new Error("这不是喵喵刷题的备份文件");
+  let n = 0, kept = 0;
+  for (const [k, v] of Object.entries(o.recs)) {
+    if (!/^p\d+$/.test(k) || !BY[+k.slice(1)]) continue;
+    const imp = fixRec(v), loc = S.recs[k];
+    const seen = new Set(), logs = [];
+    for (const l of [...(loc ? loc.log : []), ...imp.log]) { const key = l.d + "|" + l.k + "|" + (l.at || "") + "|" + l.ok; if (!seen.has(key)) { seen.add(key); logs.push(l); } }
+    logs.sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
+    let base;
+    if (!loc || loc.status === "new" || (imp.ts || 0) > (loc.ts || 0)) { base = imp; n++; } else { base = loc; kept++; }
+    base.log = logs;
+    base.firstDone = !!(imp.firstDone || (loc && loc.firstDone));
+    base.time = Math.max(imp.time || 0, loc ? loc.time || 0 : 0);
+    base.flagged = !!(imp.flagged || (loc && loc.flagged));
+    base.rev = Math.max(imp.rev || 0, loc ? loc.rev || 0 : 0);
+    S.recs[k] = base;
+    saveRec(+k.slice(1), true);
+  }
+  if (o.stats) { S.stats = mergeStats(S.stats, o.stats); lset("stats", S.stats); saveStats(true); }
+  return {n, kept};
+}
+function openBackup() {
+  modal(`<div class="card">${catSVG("normal", 56, "white")}<h2 style="font-size:24px">进度备份</h2>
+<p>把所有题目的进度、对话、统计和成就存成一个文件，换浏览器或换网站版本时（比如从 Claude 里搬到 GitHub Pages）再导入。</p>
+<h3 style="font-size:18px">导出</h3>
+<div class="row" style="justify-content:flex-start"><button class="pri" id="bkDown">下载备份文件</button><button id="bkCopy">复制到剪贴板</button></div>
+<h3 style="font-size:18px">导入</h3>
+<p class="note">选择备份文件，或者把复制的内容粘贴进下面的框里。同一道题两边都有进度时，保留较新的那份，完成记录会合并。</p>
+<input type="file" id="bkFile" accept=".json,application/json">
+<textarea id="bkText" rows="4" placeholder="也可以在这里粘贴备份内容"></textarea>
+<p class="note" id="bkMsg"></p>
+<div class="row"><button data-close>关闭</button><button class="pri" id="bkImport">导入</button></div></div>`);
+}
 /* ---------- 计时 ---------- */
 let tickN = 0;
 function tick(render) {
@@ -1551,6 +1606,15 @@ document.addEventListener("click", e => {
     case "goNext": goNext(false); break;
     case "goForce": closeModal(); goNext(true); break;
     case "aiBtn": case "aiBtn2": openAiSettings(); break;
+    case "bkBtn": openBackup(); break;
+    case "bkDown": downloadBackup(); break;
+    case "bkCopy": { const msg = $("#bkMsg"); navigator.clipboard.writeText(exportJSON()).then(() => { msg.className = "note ok-t"; msg.textContent = "已复制。到另一个版本的网站里，打开“导出 / 导入进度”，粘贴进导入框即可。"; }, () => { msg.className = "note bad-t"; msg.textContent = "复制失败，浏览器不允许访问剪贴板。请用“下载备份文件”。"; }); break; }
+    case "bkImport": {
+      const msg = $("#bkMsg"), f = $("#bkFile").files[0], txt = ($("#bkText").value || "").trim();
+      const go = text => { try { const r = importJSON(text); msg.className = "note ok-t"; msg.textContent = `导入完成：更新了 ${r.n} 道题，${r.kept} 道题本地更新、保留不变。`; checkAch(true); } catch (e) { msg.className = "note bad-t"; msg.textContent = e.message; } };
+      if (f) f.text().then(go); else if (txt) go(txt); else { msg.className = "note bad-t"; msg.textContent = "请先选择备份文件，或者粘贴备份内容。"; }
+      break;
+    }
     case "bySave": { const v = readAiForm(); if (!v.key) { $("#byMsg").textContent = "请先填入 API Key。"; break; } byokSet(v); closeModal(); renderAiNote(); toast("已保存。猫老师会用你的 API Key。"); break; }
     case "byClear": byokSet(null); $("#byKey").value = ""; $("#byMsg").textContent = "已清除这个浏览器里保存的 Key。"; renderAiNote(); break;
     case "byTest": {
