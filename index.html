@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>喵喵刷题 Hot 100</title>
+<meta name="claude:search" content="一个陪你刷 LeetCode Hot 100 的互动练习网站：每道题按手推例子、口述思路、分块写代码、合上答案重做四步走，由小猫老师一问一答地引导，并在浏览器里直接运行 Python 测试。首页有今日任务、复习安排和按题型的进度条，整体是橘猫配色、到处有小猫插画的刷题工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16120f);--ink:light-dark(#2b211a,#f4ebe2);--mut:light-dark(#7a6656,#b6a492);--card:light-dark(#fff7ee,#221b16);--line:light-dark(#f0dcc6,#3b2f26);--band:light-dark(#f6a144,#7a4214);--bandink:light-dark(#2b1a0e,#fde9d5);--fur:light-dark(#f6a144,#e8913a);--stripe:light-dark(#d97a1e,#b8621a);--pink:#f7a8b8;--catink:#3a2618;--teal:light-dark(#0e7c72,#5ad0c2);--tealbg:light-dark(#e2f5f2,#123430);--red:light-dark(#c8410c,#ff8a5c);--redbg:light-dark(#fde8de,#3a1d12);--amber:light-dark(#b85f0c,#f6b26b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"ZCOOL KuaiLe","Noto Sans SC",sans-serif;font-weight:400;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:8px 16px}
+button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.pri{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#0c1f1c);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+textarea,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+a{color:var(--teal)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.d-简单{color:var(--teal)}.d-中等{color:var(--amber)}.d-困难{color:var(--red)}
+.s-mastered{background:var(--tealbg);color:var(--teal);border-color:transparent}.s-rewrite{background:var(--redbg);color:var(--red);border-color:transparent}.s-learning{color:var(--amber)}
+.paw{width:18px;height:18px;fill:currentColor;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= 首页 ================= -->
+<div id="home">
+<style>
+.hero{background:var(--band);color:var(--bandink)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center;padding-top:36px;padding-bottom:28px}
+.hero h1{font-size:clamp(38px,6vw,56px)}
+.hero p{margin:10px 0 0;font-size:17px;max-width:34em}
+.phase{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px}
+.phase b{font-size:22px;font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400}
+.paws{display:flex;gap:6px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.paws svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.5;opacity:.75}
+.paws svg.on{fill:currentColor;opacity:1}
+.herocat{width:100%;max-width:420px;justify-self:center;--fur:light-dark(#fff1de,#e8913a);--stripe:light-dark(#f08a2a,#b8621a)}
+@media(max-width:700px){.hero .wrap{grid-template-columns:1fr}.herocat{max-width:260px;order:-1}}
+.sec{padding:32px 0 8px}
+.sec h2{font-size:30px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.task{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.task .kind{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.task h3{font-size:22px}
+.task .row{display:flex;gap:6px;flex-wrap:wrap}
+.task button{margin-top:auto}
+.task.done{opacity:.7}
+.task.done button{background:var(--tealbg);color:var(--teal);border-color:transparent}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px 28px}
+.catrow{display:grid;grid-template-columns:7em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:15px}
+.bar{height:14px;border-radius:99px;background:var(--card);border:1px solid var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.bar .m{background:var(--teal)}.bar .l{background:var(--fur)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin:10px 0 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.filters button{min-height:38px;padding:4px 14px;font-size:14px}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.group h3{font-size:20px;margin:18px 0 6px;display:flex;gap:8px;align-items:center}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:6px}
+.plist a{display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;min-height:44px}
+.plist a:hover{border-color:var(--fur)}
+.plist .num{font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut);width:3.2em;flex:none}
+.plist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flag{color:var(--red);font-size:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.fig{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.fig .v{font-family:"ZCOOL KuaiLe",sans-serif;font-size:36px;line-height:1.1}
+.fig .v small{font-size:18px;color:var(--mut);margin-left:4px}
+.fig .l{font-size:14px;color:var(--mut)}
+.mini{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0 4px;font-size:15px;color:var(--mut)}
+.mini b{color:var(--ink);font-size:17px}
+.statgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:16px}
+@media(max-width:820px){.statgrid{grid-template-columns:1fr}}
+.panelbox{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px}
+.panelbox h3{font-size:19px;margin-bottom:10px}
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;max-width:520px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--bg);border:1px solid var(--line);display:block}
+.heat i.l1{background:color-mix(in srgb,var(--teal) 25%,var(--bg))}.heat i.l2{background:color-mix(in srgb,var(--teal) 50%,var(--bg))}.heat i.l3{background:color-mix(in srgb,var(--teal) 75%,var(--bg))}.heat i.l4{background:var(--teal)}
+.heat i.today{outline:2px solid var(--fur);outline-offset:1px}
+.hleg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mut);margin-top:8px}.hleg i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+.drow{display:grid;grid-template-columns:3em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:15px;margin:6px 0}
+.fast{list-style:none;margin:0;padding:0;font-size:15px}.fast li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.achhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.achhead .bar{flex:1 1 240px;height:16px}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.ach{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}
+.ach.off{opacity:.78}
+.ach .n{font-weight:700;font-size:16px}.ach .d{font-size:13px;color:var(--mut);line-height:1.45}
+.ach .meta{font-size:12px;color:var(--mut);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ach .pb{height:6px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;width:110px}.ach .pb i{display:block;height:100%;background:var(--fur)}
+.tier{font-size:11px;padding:1px 8px;border-radius:99px;color:#fff;font-weight:700}
+.badge.off{filter:grayscale(1)}
+#achPops{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:10px;z-index:40;pointer-events:none}
+.achpop{display:flex;gap:12px;align-items:center;width:min(340px,calc(100vw - 32px));padding:12px 14px;border-radius:14px;background:#1d1a24;color:#f2ecf9;box-shadow:0 10px 30px rgba(0,0,0,.35);border-left:4px solid #e2b43b;animation:popin .45s ease-out}
+.achpop .k{font-size:12px;color:#c9bfd8}.achpop .n{font-weight:700;font-size:16px}.achpop .d{font-size:13px;color:#d9d0e6}
+.achpop.out{opacity:0;transform:translateX(30px);transition:all .6s}
+@keyframes popin{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.settings{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;font-size:15px;color:var(--mut);padding:24px 0 48px;border-top:1px solid var(--line);margin-top:32px}
+.settings select{width:auto;min-height:40px;padding:4px 10px}
+.crew{display:flex;justify-content:center;gap:clamp(10px,4vw,40px);flex-wrap:wrap;padding:8px 0 56px;color:var(--mut);font-size:14px}
+.crew figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px}
+</style>
+<header class="hero">
+ <div class="wrap">
+  <div>
+   <h1>喵喵刷题 · Hot 100</h1>
+   <p>每道题四步走：手推例子 → 口述思路 → 分块写代码 → 合上答案重做。喵老师一问一答带你，自己写对才算会。</p>
+   <div class="phase" id="phase"></div>
+   <div class="paws" id="paws" aria-label="今日任务进度"></div>
+  </div>
+  <svg class="herocat" viewBox="0 0 400 300" role="img" aria-label="一只橘猫在笔记本电脑前写代码">
+   <ellipse cx="200" cy="286" rx="170" ry="10" fill="var(--bandink)" opacity=".12"/>
+   <path d="M286 238c50-6 74-40 60-78" fill="none" stroke="var(--stripe)" stroke-width="18" stroke-linecap="round"/>
+   <path d="M286 238c50-6 74-40 60-78" fill="none" stroke="var(--fur)" stroke-width="12" stroke-linecap="round"/>
+   <ellipse cx="220" cy="214" rx="86" ry="72" fill="var(--fur)"/>
+   <path d="M176 160q10 22 0 46M206 152q10 26 0 54M236 156q10 24 0 48" fill="none" stroke="var(--stripe)" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+   <ellipse cx="226" cy="236" rx="44" ry="38" fill="#fff4e6"/>
+   <g transform="translate(150 40) scale(2.3)">
+    <path d="M8 26 L10 3 L27 16 Z" fill="var(--fur)"/><path d="M56 26 L54 3 L37 16 Z" fill="var(--fur)"/>
+    <path d="M12 20 L13 9 L21 16Z" fill="var(--pink)"/><path d="M52 20 L51 9 L43 16Z" fill="var(--pink)"/>
+    <ellipse cx="32" cy="34" rx="27" ry="22.5" fill="var(--fur)"/>
+    <path d="M27 13l2 7M37 13l-2 7M32 12v8" stroke="var(--stripe)" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M18 31q4-5 8 0M38 31q4-5 8 0" fill="none" stroke="var(--catink)" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M30 37h4l-2 2.4z" fill="#e57a90"/>
+    <path d="M28 41q2 2 4 0q2 2 4 0" fill="none" stroke="var(--catink)" stroke-width="1.5" stroke-linecap="round"/>
+    <ellipse cx="15.5" cy="39" rx="4" ry="2.4" fill="var(--pink)" opacity=".8"/><ellipse cx="48.5" cy="39" rx="4" ry="2.4" fill="var(--pink)" opacity=".8"/>
+    <path d="M3 35h10M4 41l9-2M61 35h-10M60 41l-9-2" stroke="var(--catink)" stroke-width="1" opacity=".5"/>
+   </g>
+   <g id="heroBack"></g>
+   <path d="M60 196l28 70h176l-30-70z" fill="#16413d"/>
+   <path d="M70 202l24 58h160l-24-58z" fill="#1f5c56"/>
+   <text x="104" y="226" fill="#9df0e3" font-family="JetBrains Mono,monospace" font-size="14" transform="skewX(-22) translate(84 0)">def solve():</text>
+   <text x="104" y="246" fill="#ffd2a1" font-family="JetBrains Mono,monospace" font-size="14" transform="skewX(-22) translate(98 0)">  return 喵</text>
+   <rect x="40" y="264" width="250" height="14" rx="7" fill="#0f2f2c"/>
+   <ellipse cx="150" cy="262" rx="20" ry="12" fill="var(--fur)"/><ellipse cx="226" cy="262" rx="20" ry="12" fill="var(--fur)"/>
+   <path d="M140 262v6M150 262v7M160 262v6M216 262v6M226 262v7M236 262v6" stroke="var(--stripe)" stroke-width="2" stroke-linecap="round"/>
+   <g id="heroFront"></g>
+   <text x="330" y="70" font-family="ZCOOL KuaiLe,sans-serif" font-size="26" fill="var(--bandink)" opacity=".8">喵~</text>
+  </svg>
+ </div>
+</header>
+
+<main class="wrap">
+ <section class="sec" aria-labelledby="t-today">
+  <h2 id="t-today"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>今日任务</h2>
+  <div class="tasks" id="tasks"></div>
+ </section>
+
+ <section class="sec" aria-labelledby="t-prog">
+  <h2 id="t-prog"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg><span id="progTitle">按题型的进度</span></h2>
+  <div class="cats" id="cats"></div>
+  <div class="legend"><span><i style="background:var(--teal)"></i>已掌握</span><span><i style="background:var(--fur)"></i>学过但还没掌握</span></div>
+ </section>
+
+
+ <section class="sec" aria-labelledby="t-stats">
+  <h2 id="t-stats"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>数据统计</h2>
+  <div id="stats"></div>
+ </section>
+
+ <section class="sec" aria-labelledby="t-ach">
+  <h2 id="t-ach"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>成就陈列柜</h2>
+  <div id="ach"></div>
+ </section>
+
+ <section class="sec" aria-labelledby="t-list">
+  <h2 id="t-list"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>题单</h2>
+  <div class="filters" id="filters" role="group" aria-label="筛选题目"></div>
+  <div id="groups"></div>
+ </section>
+
+ <div class="settings">
+  <label>一刷每天新题 <select id="dailySel"><option value="3">3 道</option><option value="4">4 道</option></select></label>
+  <span id="storeNote">正在读取进度…</span>
+ </div>
+ <div class="crew" id="crew"></div>
+ <div class="ver">版本 2026-12-22 · 分开计时 + 统计 + 成就</div>
+</main>
+</div>
+
+<!-- ================= 做题页 ================= -->
+<div id="prob" hidden>
+<style>
+.ptop{background:var(--band);color:var(--bandink)}
+.ptop .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:12px;padding-bottom:12px}
+.ptop a.back{color:var(--bandink);font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.ptop h1{font-size:clamp(24px,3.4vw,34px);flex:1 1 280px}
+.ptop .chip{background:color-mix(in srgb,var(--bg) 70%,transparent);border-color:transparent}
+.timer{font-family:"JetBrains Mono",monospace;font-size:15px}.timer.paused{opacity:.65}
+.ptop button{min-height:38px;padding:4px 12px;font-size:14px;background:color-mix(in srgb,var(--bg) 70%,transparent);border-color:transparent}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 0}
+.st{display:flex;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);font-size:14px;color:var(--mut)}
+.st b{font-family:"ZCOOL KuaiLe",sans-serif;font-weight:400;font-size:18px}
+.st.now{border-color:var(--fur);color:var(--ink);background:var(--card)}
+.st.ok{color:var(--teal)}
+.st .paw{width:20px;height:20px}
+@media(max-width:600px){.st span{display:none}.st{justify-content:center}}
+.pgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;padding-bottom:48px;align-items:start}
+@media(max-width:980px){.pgrid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:18px}
+.desc{font-size:16px}
+.en{margin-top:10px;font-size:15px;line-height:1.55;color:var(--mut);border-left:3px solid var(--line);padding-left:10px}
+.tname{color:var(--ink)!important}
+.parade{display:flex;align-items:flex-end;justify-content:center;gap:6px;flex-wrap:wrap}
+.ex{margin-top:12px;font-size:14px}
+.ex pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin:6px 0 0;white-space:pre-wrap;word-break:break-all}
+.sidebtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.banner{display:flex;gap:12px;align-items:center;background:var(--redbg);color:var(--red);border-radius:14px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.banner button{margin-left:auto;flex:none}
+.panel{display:flex;flex-direction:column;gap:12px}
+.goal{display:flex;gap:12px;align-items:center}
+.goal h2{font-size:24px}
+.goal p{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.chat{display:flex;flex-direction:column;gap:10px;max-height:min(58vh,560px);overflow-y:auto;padding:4px 2px}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.msg .b{padding:10px 14px;border-radius:16px;max-width:88%;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.msg.a .b{background:var(--bg);border:1.5px solid var(--line);border-top-left-radius:4px}
+.msg.u{justify-content:flex-end}
+.msg.u .b{background:var(--tealbg);border-top-right-radius:4px;white-space:pre-wrap}
+.msg .tag{display:block;font-size:12px;color:var(--teal);font-weight:700}
+.msg pre{background:var(--card);padding:8px 10px;border-radius:8px;margin:6px 0}
+.msg code{background:var(--card);padding:1px 4px;border-radius:4px}
+.msg .cat{flex:none;margin-top:2px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:16px;color:var(--mut)}
+.compose{display:flex;flex-direction:column;gap:8px}
+.compose .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.compose .row .sp{flex:1}
+.hint{min-height:40px;padding:4px 12px;font-size:14px}
+.hint.used{background:var(--tealbg);border-color:transparent;color:var(--teal)}
+.blocks{display:flex;gap:6px;flex-wrap:wrap;font-size:13px}
+.blocks span{padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+.blocks span.on{background:var(--fur);color:#2b1a0e;border-color:var(--fur)}
+.blocks span.ok{color:var(--teal)}
+.edwrap{border:1.5px solid var(--line);border-radius:14px;overflow:hidden}
+.edhead{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:13px;color:var(--mut);background:var(--card);border-bottom:1px solid var(--line)}
+.CodeMirror{height:auto;min-height:260px;font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--bg);color:var(--ink)}
+.CodeMirror-scroll{min-height:260px;max-height:520px}
+.CodeMirror-gutters{background:var(--card);border-right:1px solid var(--line)}
+.CodeMirror-linenumber{color:var(--mut)}
+.CodeMirror-cursor{border-left-color:var(--ink)}
+.CodeMirror-selected,.CodeMirror-focused .CodeMirror-selected{background:color-mix(in srgb,var(--teal) 22%,transparent)!important}
+.cm-s-default .cm-keyword{color:var(--teal);font-weight:600}.cm-s-default .cm-def{color:var(--amber)}.cm-s-default .cm-string{color:var(--red)}.cm-s-default .cm-number{color:light-dark(#6a3fb0,#c4a2ff)}.cm-s-default .cm-comment{color:var(--mut);font-style:italic}.cm-s-default .cm-builtin{color:light-dark(#1a6aa3,#7cc4ff)}.cm-s-default .cm-variable,.cm-s-default .cm-variable-2,.cm-s-default .cm-property{color:var(--ink)}.cm-s-default .cm-operator{color:var(--mut)}
+#plainEd{font-family:"JetBrains Mono",monospace;min-height:260px;border:0;border-radius:0}
+.results{display:flex;flex-direction:column;gap:8px}
+.rsum{display:flex;gap:12px;align-items:center;font-size:16px}
+.case{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.case.bad{border-color:var(--red)}
+.case .h{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:700}
+.case pre{margin:4px 0 0;white-space:pre-wrap;word-break:break-all;font-size:13px}
+.case .lbl{color:var(--mut);font-size:12px;margin-top:6px}
+.case .err{color:var(--red)}
+.case button{min-height:36px;padding:2px 10px;font-size:13px}
+.ok-t{color:var(--teal)}.bad-t{color:var(--red)}
+.note{font-size:13px;color:var(--mut)}
+.modal{position:fixed;inset:0;background:rgba(20,12,6,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal .card{max-width:640px;width:100%;max-height:88vh;overflow:auto;background:var(--bg);display:flex;flex-direction:column;gap:12px}
+.modal pre{background:var(--card);border-radius:10px;padding:12px}
+.modal .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.celebrate{text-align:center;align-items:center}
+.celebrate h2{font-size:30px}
+.thinking i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin:0 2px;animation:blink 1.2s infinite}
+.thinking i:nth-child(2){animation-delay:.2s}.thinking i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.gonext{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--bg);border:1.5px dashed var(--line)}
+.gonext button{font-size:16px}
+button.soft{background:var(--bg);border:2px solid var(--teal);color:var(--teal);font-weight:700}
+.steps button.st{font:inherit;background:transparent;min-height:0;text-align:left;cursor:pointer}
+.steps button.st:hover{border-color:var(--fur)}
+.ver{text-align:center;font-size:12px;color:var(--mut);padding-bottom:24px}
+.scratch{border:1.5px solid var(--line);border-radius:14px;background:var(--bg)}
+.scratch summary{cursor:pointer;padding:12px 14px;font-weight:700;display:flex;gap:8px;align-items:center;min-height:44px}
+.scratch .in{padding:0 12px 12px;display:flex;flex-direction:column;gap:8px}
+.scratch .CodeMirror,.scratch .CodeMirror-scroll{min-height:110px}
+.scratch .CodeMirror-scroll{max-height:300px}
+.scratch .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.scratch .row button{min-height:38px;padding:4px 14px;font-size:14px}
+.scratch label{display:flex;gap:6px;align-items:center;font-size:14px;cursor:pointer}
+.scratch input[type=checkbox]{width:18px;height:18px}
+.scout{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px}
+.scout .v{color:var(--teal);font-weight:600}.scout .e{color:var(--red)}.scout .m{color:var(--mut)}
+.waitbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.waitbar button{min-height:36px;padding:2px 14px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
+</style>
+<header class="ptop"><div class="wrap" id="ptop"></div></header>
+<main class="wrap">
+ <div class="steps" id="steps"></div>
+ <div class="pgrid">
+  <aside class="card" id="left"></aside>
+  <section class="card panel" id="panel"></section>
+ </div>
+</main>
+</div>
+
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" hidden role="status"></div>
+<div id="achPops" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.2" ry="4.4"/><circle cx="5.6" cy="9.6" r="2.3"/><circle cx="9.6" cy="5.6" r="2.3"/><circle cx="14.4" cy="5.6" r="2.3"/><circle cx="18.4" cy="9.6" r="2.3"/></symbol>
+</svg>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script>
+{
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad = n => String(n).padStart(2, "0");
+const dstr = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => dstr(new Date());
+const addDays = (s, n) => { const [y, m, d] = s.split("-").map(Number); return dstr(new Date(y, m - 1, d + n)); };
+const daysBetween = (a, b) => { const p = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); };
+const PAW = '<svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>';
+const STEPS = [null,
+  {name:"手推例子", goal:"拿一个小例子，一步步手动算出答案，说清每一步为什么这么做。这一步不写代码。"},
+  {name:"口述思路", goal:"用自己的话讲出完整解法，不用术语。喵老师只在你卡住的地方提示。"},
+  {name:"分块写代码", goal:"按功能块一块一块自己写。写错了，喵老师会用例子带你找出问题。"},
+  {name:"合上答案重做", goal:"之前的对话收起来。先独立复述思路，再在空白编辑器里重写一遍。"}];
+const STATUS = {new:"未开始", learning:"学习中", mastered:"已掌握", rewrite:"需重写"};
+
+const KINDS = {
+  orange:{name:"橘猫", fur:"#f6a144", stripe:"#d97a1e", ink:"#3a2618"},
+  calico:{name:"三花", fur:"#fffaf3", ink:"#3a2618", line:"#e2d2c0", calico:true},
+  black:{name:"小黑", fur:"#2b2629", ink:"#f3e9dc", line:"#5c5257", eye:"#f2cf4a"},
+  white:{name:"小白", fur:"#ffffff", ink:"#3a2618", line:"#ddd0c2", eye:"#8fc6ef"},
+  tabby:{name:"狸花", fur:"#bdb4a8", stripe:"#6b6157", ink:"#2a2420"}};
+const KORDER = ["orange", "calico", "black", "white", "tabby"];
+const kindFor = id => KORDER[id % 5];
+let clipN = 0;
+function catG(mood = "normal", kind = "orange") {
+  const k = KINDS[kind] || KINDS.orange, ink = k.ink;
+  const ol = k.line ? ` stroke="${k.line}" stroke-width="1.4"` : "";
+  const open = mood === "normal" || mood === "think";
+  const ey = mood === "think" ? 28 : 30, ex = mood === "think" ? 1 : 0;
+  const eyes = open ? (k.eye
+      ? `<ellipse cx="${22+ex}" cy="${ey}" rx="4" ry="4.4" fill="${k.eye}"/><ellipse cx="${42+ex}" cy="${ey}" rx="4" ry="4.4" fill="${k.eye}"/><ellipse cx="${22+ex}" cy="${ey}" rx="1.5" ry="3.4" fill="#1b1416"/><ellipse cx="${42+ex}" cy="${ey}" rx="1.5" ry="3.4" fill="#1b1416"/>`
+      : `<circle cx="${22+ex}" cy="${ey}" r="3.2" fill="${ink}"/><circle cx="${42+ex}" cy="${ey}" r="3.2" fill="${ink}"/><circle cx="${23+ex}" cy="${ey-1}" r="1" fill="#fff"/><circle cx="${43+ex}" cy="${ey-1}" r="1" fill="#fff"/>`)
+    : mood === "happy" ? `<path d="M18 31q4-5 8 0M38 31q4-5 8 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`
+    : mood === "sad" ? `<path d="M18 28q4 4 8 0M38 28q4 4 8 0" fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`
+    : `<path d="M18 31h8M38 31h8" stroke="${ink}" stroke-width="2.6" stroke-linecap="round"/>`;
+  const extra = mood === "think" ? '<text x="54" y="14" font-size="14" font-weight="700" fill="var(--teal)">?</text>' :
+    mood === "sleep" ? '<text x="52" y="14" font-size="12" font-weight="700" fill="var(--mut)">z</text>' :
+    mood === "sad" ? '<ellipse cx="44" cy="37" rx="1.8" ry="2.6" fill="#7cc4ff"/>' : "";
+  let earL = k.fur, earR = k.fur, patches = "";
+  if (k.calico) {
+    const id = "cc" + (++clipN);
+    earL = "#f4a04a"; earR = "#2f2a2e";
+    patches = `<clipPath id="${id}"><ellipse cx="32" cy="34" rx="27" ry="22.5"/></clipPath><g clip-path="url(#${id})"><path d="M2 12Q20 8 28 22Q24 40 2 46Z" fill="#f4a04a"/><path d="M38 8Q62 10 64 28Q50 34 40 24Z" fill="#2f2a2e"/></g>`;
+  }
+  const stripes = k.stripe ? `<path d="M27 13l2 7M37 13l-2 7M32 12v8" stroke="${k.stripe}" stroke-width="2.4" stroke-linecap="round"/>` +
+    (kind === "tabby" ? `<path d="M8 32h7M7 37h7M49 32h7M50 37h7" stroke="${k.stripe}" stroke-width="2" stroke-linecap="round" opacity=".7"/>` : "") : "";
+  return `<path d="M8 26 L10 3 L27 16 Z" fill="${earL}"${ol}/><path d="M56 26 L54 3 L37 16 Z" fill="${earR}"${ol}/>
+<path d="M12 20 L13 9 L21 16Z" fill="var(--pink)"/><path d="M52 20 L51 9 L43 16Z" fill="var(--pink)"/>
+<ellipse cx="32" cy="34" rx="27" ry="22.5" fill="${k.fur}"${ol}/>${patches}${stripes}${eyes}
+<path d="M30 37h4l-2 2.4z" fill="#e57a90"/>
+<path d="M28 41q2 2 4 0q2 2 4 0" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>
+<ellipse cx="15.5" cy="39" rx="4" ry="2.4" fill="var(--pink)" opacity=".75"/><ellipse cx="48.5" cy="39" rx="4" ry="2.4" fill="var(--pink)" opacity=".75"/>
+<path d="M3 35h10M4 41l9-2M61 35h-10M60 41l-9-2" stroke="${ink}" stroke-width="1" opacity=".5"/>${extra}`;
+}
+function catSVG(mood = "normal", size = 40, kind) {
+  kind = kind || (cur ? kindFor(cur.p.id) : "orange");
+  return `<svg class="cat" viewBox="0 0 64 60" width="${size}" height="${Math.round(size*60/64)}" aria-hidden="true">${catG(mood, kind)}</svg>`;
+}
+
+function md(t) {
+  let s = esc(t);
+  const blocks = [];
+  s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, c) => { blocks.push(c.replace(/\n$/, "")); return "\u0000" + (blocks.length - 1) + "\u0000"; });
+  s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<pre><code>" + blocks[+i] + "</code></pre>");
+}
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
+
+/* ---------- 状态与存储 ---------- */
+let view = "home", cur = null, filter = "all", busy = false, busySince = 0;
+const S = {data:null, recs:{}, settings:{daily:3}, db:null, uid:null, store:"loading", sample:undefined};
+let P = [], BY = {}, CATS = [];
+const LS = "hot100cat:";
+const lget = k => { try { return JSON.parse(localStorage.getItem(LS + k)); } catch { return null; } };
+const lset = (k, v) => { try { localStorage.setItem(LS + k, JSON.stringify(v)); } catch {} };
+
+function blankRec() {
+  return {status:"new", step:1, mode:"learn", chat:{1:[],2:[],3:[],4:[]}, passed:{}, hints:{1:0,2:0,3:0,4:0}, blocks:[], blk:1,
+    s4:"say", code:"", code3:"", viewed:false, flagged:false, time:0, stime:0, firstDone:false, relearn:false, started:null, done:null, due:null, last:null, rk:null, r2:false, log:[], test:null};
+}
+function fixRec(r) {
+  const b = blankRec(); const o = Object.assign(b, r || {});
+  o.chat = Object.assign({1:[],2:[],3:[],4:[]}, o.chat || {}); o.hints = Object.assign({1:0,2:0,3:0,4:0}, o.hints || {});
+  o.passed = o.passed || {}; o.log = o.log || []; o.blocks = o.blocks || [];
+  if (!r || r.firstDone === undefined) o.firstDone = o.log.some(l => l.k === "learn") || o.status === "mastered" || o.status === "rewrite";
+  o.stime = o.stime || 0;
+  const fl = o.log.find(l => l.k === "learn"); if (fl && fl.sec == null && o.time) fl.sec = o.time;
+  return o;
+}
+const rec = id => S.recs["p" + id] || (S.recs["p" + id] = blankRec());
+
+const queues = {};
+function persist(key, obj) {
+  lset(key, obj);
+  if (!S.db) return;
+  const q = queues[key] || (queues[key] = {busy:false, next:null});
+  q.next = JSON.parse(JSON.stringify(obj));
+  if (q.busy) return;
+  q.busy = true;
+  (async () => {
+    while (q.next) {
+      const o = q.next; q.next = null;
+      try { await S.db.collection("data/users/" + S.uid).doc(key).set(o); }
+      catch (e) {
+        if (e && e.code === "quota_exceeded") toast("云端空间满了，进度暂时只存在本浏览器");
+        else if (e && e.code === "unavailable") { await new Promise(r => setTimeout(r, 800 + Math.random() * 800)); if (!q.next) q.next = o; }
+      }
+    }
+    q.busy = false;
+  })();
+}
+const timers = {};
+function snapshotRec(r) {
+  const o = JSON.parse(JSON.stringify(r));
+  for (const k of [1,2,3,4]) o.chat[k] = (o.chat[k] || []).slice(-40).map(m => ({...m, t:String(m.t).slice(0, 4000)}));
+  o.log = (o.log || []).slice(-60);
+  return o;
+}
+const VIEW = Math.random().toString(36).slice(2, 10);
+const pendingSave = {};
+function saveRec(id, now) {
+  const r = rec(id);
+  r.ts = Date.now();
+  r.rev = (r.rev || 0) + 1;
+  clearTimeout(timers[id]);
+  const go = () => { delete pendingSave[id]; const o = snapshotRec(r); o.by = VIEW; persist("p" + id, o); };
+  pendingSave[id] = go;
+  if (now) go(); else timers[id] = setTimeout(go, 700);
+}
+function flushSaves() { for (const id of Object.keys(pendingSave)) { clearTimeout(timers[id]); pendingSave[id](); } }
+const STRIP = new Set(["ts", "time", "stime", "by", "rev"]);
+const sameContent = (a, b) => JSON.stringify(snapshotRec(a), (k, v) => STRIP.has(k) ? undefined : v) === JSON.stringify(snapshotRec(b), (k, v) => STRIP.has(k) ? undefined : v);
+const newer = (v, loc) => (v.rev || 0) !== (loc.rev || 0) ? (v.rev || 0) > (loc.rev || 0) : (v.ts || 0) > (loc.ts || 0);
+function applyRemote(k, v) {
+  const loc = S.recs[k];
+  if (v.by === VIEW) return false;
+  const id = +k.slice(1);
+  if (loc && !newer(v, loc)) {
+    if ((v.rev || 0) < (loc.rev || 0)) { const o = snapshotRec(loc); o.by = VIEW; persist(k, o); }
+    return false;
+  }
+  if (loc && sameContent(loc, v)) { loc.rev = v.rev; loc.ts = v.ts; loc.time = Math.max(loc.time || 0, v.time || 0); loc.stime = Math.max(loc.stime || 0, v.stime || 0); return false; }
+  if (cur && cur.p.id === id && (busy || scBusy)) { setTimeout(() => applyRemote(k, v), 1500); return false; }
+  const nr = fixRec(JSON.parse(JSON.stringify(v)));
+  S.recs[k] = nr; lset(k, nr);
+  if (cur && cur.p.id === id && view === "prob") { cur.r = nr; cur.lastRes = null; renderProblem(); if (Date.now() - (window.__syncToast || 0) > 60000) { window.__syncToast = Date.now(); toast("这道题在另一个窗口里有更新，已同步过来"); } }
+  return true;
+}
+function saveSettings() { persist("settings", S.settings); }
+
+function loadLocal() {
+  for (const p of P) { const r = lget("p" + p.id); if (r) S.recs["p" + p.id] = fixRec(r); }
+  const st = lget("settings"); if (st) S.settings = Object.assign(S.settings, st);
+  const ss = lget("stats"); if (ss) S.stats = mergeStats(S.stats, ss);
+}
+async function initStore() {
+  const cl = window.claude;
+  if (!cl || !cl.use) { S.store = "local"; renderNote(); return; }
+  let db = null, user = null;
+  try { [db, user] = await Promise.all([cl.use("db"), cl.use("user")]); } catch {}
+  const uid = user ? await user.id().catch(() => null) : null;
+  if (!db || !uid) { S.store = "local"; renderNote(); return; }
+  const col = db.collection("data/users/" + uid);
+  let snap = null;
+  try { snap = await Promise.race([col.get(), new Promise((_, rej) => setTimeout(() => rej({code:"timeout"}), 10000))]); }
+  catch (e) { S.store = "local"; renderNote(); return; }
+  S.db = db; S.uid = uid; S.store = "cloud";
+  const got = {};
+  for (const d of snap.docs) got[d.id] = JSON.parse(JSON.stringify(d.data()));
+  if (Object.keys(got).length) {
+    for (const [k, v] of Object.entries(got)) {
+      if (k === "settings") S.settings = Object.assign(S.settings, v);
+      else if (k === "stats") { const before = JSON.stringify(S.stats); S.stats = mergeStats(S.stats, v); lset("stats", S.stats); if (JSON.stringify(mergeStats(v, S.stats)) !== JSON.stringify(mergeStats(v, v))) saveStats(true); void before; }
+      else if (/^p\d+$/.test(k)) {
+        const loc = S.recs[k];
+        const openNow = S.ready && cur && cur.r === loc;
+        if (loc && (openNow || !newer(v, loc))) { if (newer(loc, v)) persist(k, loc); }
+        else { S.recs[k] = fixRec(v); lset(k, S.recs[k]); }
+      }
+    }
+  }
+  if (!snap.metadata.fromCache) for (const [k, v] of Object.entries(S.recs)) if (v.status !== "new" && !got[k]) persist(k, v);
+  renderNote();
+  if (S.ready && view === "home") renderHome();
+  try {
+    col.onSnapshot(sn => {
+      let changed = false;
+      for (const ch of sn.docChanges()) {
+        if (ch.type === "removed") continue;
+        const k = ch.doc.id, v = ch.doc.data(); if (!v) continue;
+        if (/^p\d+$/.test(k)) changed = applyRemote(k, v) || changed;
+        else if (k === "stats" && v.by !== VIEW) { S.stats = mergeStats(S.stats, v); lset("stats", S.stats); changed = true; }
+      }
+      if (changed && S.ready && view === "home") renderHome();
+    }, () => {});
+  } catch {}
+}
+function renderNote() {
+  $("#storeNote").textContent = S.store === "cloud" ? "进度保存在你的 Claude 账号里，换设备打开也在。" :
+    S.store === "loading" ? "正在读取进度…" : "进度目前只保存在这个浏览器里（在 Claude 里打开本页可同步到账号）。";
+}
+
+
+/* ---------- 统计数据（每天学习时长、计数、成就解锁时间） ---------- */
+S.stats = {days:{}, runs:0, scr:0, firstTry:0, peek:0, ach:{}};
+function mergeStats(a, b) {
+  const o = JSON.parse(JSON.stringify(a));
+  for (const [d, v] of Object.entries(b.days || {})) o.days[d] = Math.max(o.days[d] || 0, v || 0);
+  for (const k of ["runs", "scr", "firstTry", "peek"]) o[k] = Math.max(o[k] || 0, b[k] || 0);
+  for (const [id, d] of Object.entries(b.ach || {})) if (!o.ach[id] || d < o.ach[id]) o.ach[id] = d;
+  return o;
+}
+let statsTimer = null;
+function saveStats(now) {
+  clearTimeout(statsTimer);
+  const go = () => { const o = JSON.parse(JSON.stringify(S.stats)); o.by = VIEW; persist("stats", o); };
+  if (now) go(); else statsTimer = setTimeout(go, 3000);
+}
+let dayTick = 0;
+function bumpDay(sec) {
+  const t = today();
+  S.stats.days[t] = (S.stats.days[t] || 0) + sec;
+  if (sec && ++dayTick % 60 === 0) { saveStats(); checkAch(); }
+}
+function countStat(k, n = 1) { S.stats[k] = (S.stats[k] || 0) + n; saveStats(); }
+
+
+/* ---------- 成就 ---------- */
+// 每天学习时长：实际记录（12/22 起）和按每题用时估算的较大值
+function dayMap(upTo) {
+  const est = {};
+  for (const p of P) {
+    const r = rec(p.id); if (r.status === "new") continue;
+    const fl = r.log.find(l => l.k === "learn");
+    const d0 = fl ? fl.d : (r.started || null);
+    if (d0 && r.time) est[d0] = (est[d0] || 0) + r.time;
+    for (const l of r.log) if (l.k !== "learn" && l.sec) est[l.d] = (est[l.d] || 0) + l.sec;
+  }
+  const out = {};
+  for (const d of new Set([...Object.keys(est), ...Object.keys(S.stats.days)])) if (!upTo || d <= upTo) out[d] = Math.max(est[d] || 0, S.stats.days[d] || 0);
+  return out;
+}
+function statCtx(upTo) {
+  const t = upTo || today(), recs = P.map(p => ({p, r:rec(p.id)}));
+  const logs = []; for (const {p, r} of recs) for (const l of r.log) if (!upTo || l.d <= upTo) logs.push({...l, p});
+  logs.sort((a, b) => a.d.localeCompare(b.d) || (a.at || 0) - (b.at || 0));
+  const learnOk = logs.filter(l => l.k === "learn" && l.ok);
+  let mset;
+  if (upTo) { mset = new Set(); for (const l of logs) { if (l.ok) mset.add(l.p.id); else mset.delete(l.p.id); } }
+  else mset = new Set(recs.filter(x => x.r.status === "mastered").map(x => x.p.id));
+  const isM = x => mset.has(x.p.id);
+  const byCat = CATS.map(c => { const ps = recs.filter(x => x.p.cat === c); return {c, n:ps.length, m:ps.filter(isM).length}; });
+  const perDay = {}; for (const l of logs) if (l.k === "learn") perDay[l.d] = (perDay[l.d] || 0) + 1;
+  let run = 0, bestRun = 0; for (const l of logs.filter(l => l.k === "learn")) { run = l.ok ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+  const days = dayMap(upTo);
+  const active = new Set(Object.entries(days).filter(([, v]) => v >= 60).map(([d]) => d));
+  for (const l of logs) active.add(l.d);
+  for (const {r} of recs) if (r.started && r.status !== "new" && (!upTo || r.started <= upTo)) active.add(r.started);
+  let streak = 0, d = active.has(t) ? t : addDays(t, -1);
+  while (active.has(d)) { streak++; d = addDays(d, -1); }
+  const sorted = [...active].sort(); let longest = 0, cur2 = 0, prev = null;
+  for (const x of sorted) { cur2 = prev && addDays(prev, 1) === x ? cur2 + 1 : 1; longest = Math.max(longest, cur2); prev = x; }
+  const totalSec = Object.values(days).reduce((a, v) => a + v, 0);
+  const learnAll = logs.filter(l => l.k === "learn");
+  return {t, recs, logs, learnOk, days, mastered:mset.size, learned:upTo ? new Set(logs.map(l => l.p.id)).size : recs.filter(x => x.r.status !== "new").length, byCat, catsDone:byCat.filter(x => x.m === x.n).length,
+    hardM:recs.filter(x => isM(x) && x.p.d === "困难").length, fastMH:learnOk.some(l => l.p.d !== "简单" && l.sec > 0 && l.sec <= 600),
+    grit:learnOk.some(l => (l.sec || 0) >= 2700), night:logs.some(l => l.h != null && l.h < 5), early:logs.some(l => l.h != null && l.h >= 5 && l.h < 8),
+    maxDay:Math.max(0, ...Object.values(perDay)), bestRun, streak, longest, activeDays:active,
+    rewrites:logs.filter(l => l.k === "rewrite" && l.ok).length, reviews:logs.filter(l => l.k === "review" && l.ok).length, redos:logs.filter(l => l.k === "redo" && l.ok).length,
+    totalSec, firstDoneN:learnAll.length, indepRate:learnAll.length ? learnOk.length / learnAll.length : 0,
+    step1:upTo ? logs.length > 0 || recs.some(x => x.r.started && x.r.started <= upTo && (x.r.passed[1] || (x.r.max || x.r.step || 1) > 1)) : recs.some(x => x.r.passed[1] || (x.r.max || x.r.step || 1) > 1 || x.r.firstDone)};
+}
+// 成就真正达成的日期：按日期重放历史记录，找第一天满足条件的
+function achDate(a) {
+  const t = today(), dates = new Set();
+  for (const p of P) { const r = rec(p.id); for (const l of r.log) dates.add(l.d); if (r.started && r.status !== "new") dates.add(r.started); }
+  for (const d of [...dates].filter(d => d < t).sort()) { try { if (a.c(statCtx(d))) return d; } catch {} }
+  return t;
+}
+const T1 = "铜", T2 = "银", T3 = "金", T4 = "白金";
+const ACH = [
+  {id:"first_meow", n:"第一声喵", d:"第一次走完“手推例子”这一步。", t:T1, k:"orange", c:x => x.step1},
+  {id:"hello", n:"Hello, World 喵", d:"第一次独立掌握一道题。", t:T1, k:"calico", c:x => x.learnOk.length >= 1 || x.mastered >= 1},
+  {id:"ten", n:"十全十美", d:"掌握 10 道题。", t:T2, k:"white", c:x => x.mastered >= 10, g:x => [x.mastered, 10]},
+  {id:"fifty", n:"半百之猫", d:"掌握 50 道题。", t:T3, k:"tabby", c:x => x.mastered >= 50, g:x => [x.mastered, 50]},
+  {id:"hundred", n:"百猫夜行", d:"掌握全部 100 道题。", t:T4, k:"black", c:x => x.mastered >= 100, g:x => [x.mastered, 100]},
+  {id:"badge1", n:"第一枚徽章", d:"把某个题型的题全部掌握。", t:T2, k:"orange", c:x => x.catsDone >= 1},
+  {id:"slam", n:"大满贯", d:"17 个题型全部掌握。", t:T4, k:"calico", c:x => x.catsDone >= CATS.length, g:x => [x.catsDone, CATS.length]},
+  {id:"hard1", n:"硬骨头啃下来了", d:"掌握第一道困难题。", t:T2, k:"black", c:x => x.hardM >= 1},
+  {id:"hard5", n:"困难户", d:"掌握 5 道困难题。", t:T3, k:"black", c:x => x.hardM >= 5, g:x => [x.hardM, 5]},
+  {id:"flash", n:"闪电猫爪", d:"首刷 10 分钟内独立掌握一道中等或困难题。", t:T3, k:"orange", c:x => x.fastMH},
+  {id:"grit", n:"猫生漫长", d:"首刷超过 45 分钟，没看答案，最后独立完成。", t:T2, k:"tabby", c:x => x.grit},
+  {id:"nohint", n:"不看攻略通关", d:"连续 5 道新题都是零提示独立完成。", t:T3, k:"white", c:x => x.bestRun >= 5, g:x => [Math.min(x.bestRun, 5), 5]},
+  {id:"combo3", n:"三连击", d:"一天之内完成 3 道新题。", t:T1, k:"calico", c:x => x.maxDay >= 3, g:x => [Math.min(x.maxDay, 3), 3]},
+  {id:"combo5", n:"五杀", d:"一天之内完成 5 道新题。", t:T2, k:"calico", c:x => x.maxDay >= 5, g:x => [Math.min(x.maxDay, 5), 5]},
+  {id:"streak3", n:"日更猫", d:"连续 3 天都在刷题。", t:T1, k:"white", c:x => x.longest >= 3, g:x => [Math.min(x.longest, 3), 3]},
+  {id:"streak7", n:"一周不断更", d:"连续 7 天都在刷题。", t:T2, k:"white", c:x => x.longest >= 7, g:x => [Math.min(x.longest, 7), 7]},
+  {id:"streak30", n:"猫生如戏，全靠坚持", d:"连续 30 天都在刷题。", t:T3, k:"white", c:x => x.longest >= 30, g:x => [Math.min(x.longest, 30), 30]},
+  {id:"fixit", n:"知错能改", d:"完成一次“必做重写”。", t:T1, k:"tabby", c:x => x.rewrites >= 1},
+  {id:"review10", n:"温故而知新", d:"完成 10 次回顾。", t:T2, k:"tabby", c:x => x.reviews >= 10, g:x => [Math.min(x.reviews, 10), 10]},
+  {id:"redo1", n:"二周目", d:"完成第一道二刷。", t:T1, k:"calico", c:x => x.redos >= 1},
+  {id:"oneshot", n:"一发入魂", d:"第 3 步第一次运行测试就全部通过。", t:T1, k:"orange", c:x => S.stats.firstTry >= 1},
+  {id:"oneshot10", n:"百步穿杨", d:"10 道题第一次运行测试就全部通过。", t:T3, k:"orange", c:x => S.stats.firstTry >= 10, g:x => [Math.min(S.stats.firstTry, 10), 10]},
+  {id:"runs100", n:"测试狂魔", d:"累计运行测试 100 次。", t:T2, k:"black", c:x => S.stats.runs >= 100, g:x => [Math.min(S.stats.runs, 100), 100]},
+  {id:"lab", n:"实验室常客", d:"在 Python 草稿区运行 50 次代码。", t:T1, k:"black", c:x => S.stats.scr >= 50, g:x => [Math.min(S.stats.scr, 50), 50]},
+  {id:"h10", n:"一万小时的千分之一", d:"累计学习 10 小时。", t:T2, k:"tabby", c:x => x.totalSec >= 36000, g:x => [Math.min(Math.floor(x.totalSec / 3600), 10), 10]},
+  {id:"h50", n:"肝帝", d:"累计学习 50 小时。", t:T3, k:"tabby", c:x => x.totalSec >= 180000, g:x => [Math.min(Math.floor(x.totalSec / 3600), 50), 50]},
+  {id:"night", n:"夜行性动物", d:"在凌晨 0–5 点完成一道题。", t:T1, k:"black", hide:true, c:x => x.night},
+  {id:"early", n:"早起的猫有鱼吃", d:"在早上 5–8 点完成一道题。", t:T1, k:"white", hide:true, c:x => x.early},
+  {id:"peek", n:"偷看一眼", d:"第一次打开参考答案。谁还没偷看过呢。", t:T1, k:"calico", hide:true, c:x => S.stats.peek >= 1},
+];
+const TIER_COLOR = {"铜":"#c98a52", "银":"#9aa6b6", "金":"#e2b43b", "白金":"#58c4b8"};
+function badgeSVG(a, on, size = 64) {
+  const col = on ? TIER_COLOR[a.t] : "#8a8079";
+  return `<svg class="badge${on ? "" : " off"}" viewBox="0 0 80 80" width="${size}" height="${size}" aria-hidden="true">
+<path d="M40 3l9 6 11-1 4 10 10 5-1 11 6 9-6 9 1 11-10 5-4 10-11-1-9 6-9-6-11 1-4-10-10-5 1-11-6-9 6-9-1-11 10-5 4-10 11 1z" fill="${col}"/>
+<circle cx="40" cy="40" r="25" fill="${on ? "#fff8ef" : "#d8d0c8"}"/>
+<g transform="translate(17 19) scale(.72)">${on ? catG("happy", a.k) : catG("sleep", a.k)}</g>
+${on ? "" : '<g transform="translate(52 52)"><circle r="11" fill="#5c534c"/><rect x="-5" y="-2" width="10" height="8" rx="2" fill="#efe7dd"/><path d="M-3 -2v-3a3 3 0 0 1 6 0v3" fill="none" stroke="#efe7dd" stroke-width="2"/></g>'}</svg>`;
+}
+let achBooted = false;
+function checkAch(silent) {
+  if (!P.length) return;
+  const x = statCtx(), t = today(), fresh = [];
+  let fixed = false;
+  if (silent) for (const a of ACH) if (S.stats.ach[a.id] && S.stats.ach[a.id] >= t) { const d0 = achDate(a); if (d0 < S.stats.ach[a.id]) { S.stats.ach[a.id] = d0; fixed = true; } }
+  for (const a of ACH) if (!S.stats.ach[a.id]) { let ok = false; try { ok = !!a.c(x); } catch {} if (ok) { S.stats.ach[a.id] = silent ? achDate(a) : t; fresh.push(a); } }
+  if (fixed && !fresh.length) { saveStats(true); if (view === "home") renderAch(); }
+  if (!fresh.length) return;
+  saveStats(true);
+  if (silent || !achBooted) {
+    if (fresh.length) achPop(fresh.length === 1 ? fresh[0] : null, fresh.length);
+  } else fresh.forEach((a, i) => setTimeout(() => achPop(a), i * 900));
+  if (view === "home") { renderStats(); renderAch(); }
+}
+function achPop(a, n = 1) {
+  const box = $("#achPops"), el = document.createElement("div");
+  el.className = "achpop";
+  el.innerHTML = a ? `${badgeSVG(a, true, 52)}<div><div class="k">成就解锁 · ${esc(a.t)}</div><div class="n">${esc(a.n)}</div><div class="d">${esc(a.d)}</div></div>`
+    : `${badgeSVG(ACH[1], true, 52)}<div><div class="k">成就解锁</div><div class="n">一下解锁了 ${n} 个成就</div><div class="d">去首页的成就陈列柜看看吧</div></div>`;
+  box.appendChild(el);
+  setTimeout(() => el.classList.add("out"), 5200);
+  setTimeout(() => el.remove(), 6000);
+}
+
+/* ---------- 阶段与今日计划 ---------- */
+function phase(t = today()) {
+  if (t < "2027-02-01") return {key:"learn", name:"一刷", end:"2027-01-31", daily:+S.settings.daily || 3, text:"按题型一刷，每题四步走"};
+  if (t < "2027-03-01") return {key:"redo", name:"二刷", end:"2027-02-28", daily:4, text:"合上答案重做，错题优先"};
+  return {key:"keep", name:"保持手感", end:"2027-04-30", daily:2, text:"每天 2 题，笔试前做真题"};
+}
+function logged(r, t, k) { return r.log.some(l => l.d === t && (!k || l.k === k)); }
+function plan() {
+  const t = today(), ph = phase(t), items = [], seen = new Set();
+  const push = (p, k, done) => { if (!seen.has(p.id)) { seen.add(p.id); items.push({p, k, done}); } };
+  for (const p of P) { const r = rec(p.id); if (r.status === "rewrite" && r.due && r.due <= t) push(p, "rewrite", false); else if (logged(r, t, "rewrite")) push(p, "rewrite", true); }
+  const rv = P.find(p => logged(rec(p.id), t, "review"));
+  if (rv) push(rv, "review", true);
+  else {
+    const c = P.filter(p => { const r = rec(p.id); return r.status === "mastered" && (r.last || "") < t && !seen.has(p.id); })
+      .sort((a, b) => (rec(a.id).last || "").localeCompare(rec(b.id).last || ""))[0];
+    if (c) push(c, "review", false);
+  }
+  const want = ph.daily;
+  let cnt = 0;
+  if (ph.key === "redo") {
+    for (const p of P) if (logged(rec(p.id), t, "redo")) { push(p, "redo", true); cnt++; }
+    const q = P.filter(p => { const r = rec(p.id); return !r.r2 && r.status !== "new" && !seen.has(p.id); })
+      .sort((a, b) => (rec(b.id).flagged - rec(a.id).flagged));
+    for (const p of q) { if (cnt >= want) break; push(p, "redo", false); cnt++; }
+  }
+  if (ph.key !== "redo" || cnt < want) {
+    for (const p of P) { const r = rec(p.id); if (logged(r, t, "learn") && !seen.has(p.id)) { push(p, "new", true); cnt++; } }
+    for (const p of P) { const r = rec(p.id); if (r.started === t && !seen.has(p.id)) { push(p, "new", false); cnt++; } }
+    for (const p of P) { if (cnt >= want) break; const r = rec(p.id); if (r.status === "learning" && !seen.has(p.id)) { push(p, "new", false); cnt++; } }
+    for (const p of P) { if (cnt >= want) break; if (rec(p.id).status === "new" && !seen.has(p.id)) { push(p, "new", false); cnt++; } }
+  }
+  return items;
+}
+
+/* ---------- 首页 ---------- */
+
+const KIND = {rewrite:["必做：昨天看过答案，今天重写", "sad"], review:["先回顾一题（合上答案重做）", "sleep"], new:["新题", "normal"], redo:["二刷：合上答案重做", "think"]};
+function renderHome() {
+  const t = today(), ph = phase(t), items = plan();
+  const mastered = P.filter(p => rec(p.id).status === "mastered").length;
+  const left = Math.max(0, daysBetween(t, ph.end));
+  $("#phase").innerHTML = `<span><b>${esc(ph.name)}</b> · ${esc(ph.text)}</span><span>本阶段还剩 <b>${left}</b> 天</span><span>已掌握 <b>${mastered}</b>/100</span>`;
+  const done = items.filter(i => i.done).length;
+  $("#paws").innerHTML = items.map(i => `<svg viewBox="0 0 24 24" class="${i.done ? "on" : ""}"><use href="#i-paw"/></svg>`).join("") +
+    `<span style="margin-left:6px;font-size:15px">今天 ${done}/${items.length}</span>`;
+  $("#tasks").innerHTML = items.length ? items.map(({p, k, done}) => {
+    const r = rec(p.id), [label, mood] = KIND[k];
+    const btn = done ? "今天完成啦" : (k === "new" ? (r.status === "learning" ? `继续第 ${r.step} 步` : "开始学习") : "开始");
+    return `<article class="task${done ? " done" : ""}"><div class="kind">${catSVG(done ? "happy" : mood, 32, kindFor(p.id))}${esc(label)}</div>
+<h3>${p.id}. ${esc(p.t)}</h3><div class="row"><span class="chip">${esc(p.cat)}</span><span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span>${r.flagged ? '<span class="chip s-rewrite">错题</span>' : ""}</div>
+<button class="${done ? "" : "pri"}" data-open="${p.id}" data-kind="${done ? "" : k}">${btn}</button></article>`;
+  }).join("") : `<div class="empty">${catSVG("happy", 64, "calico")}<div>今天没有任务了，休息一下喵。</div></div>`;
+
+  $("#progTitle").textContent = `按题型的进度 · 已掌握 ${mastered} / 学过 ${P.filter(p => rec(p.id).status !== "new").length}`;
+  $("#cats").innerHTML = CATS.map(c => {
+    const ps = P.filter(p => p.cat === c), n = ps.length;
+    const m = ps.filter(p => rec(p.id).status === "mastered").length, l = ps.filter(p => !["new","mastered"].includes(rec(p.id).status)).length;
+    return `<div class="catrow"><span>${esc(c)}</span><div class="bar" role="img" aria-label="${esc(c)} 已掌握 ${m}，学过 ${l}"><i class="m" style="width:${m/n*100}%"></i><i class="l" style="width:${l/n*100}%"></i></div><span class="note">${m}/${n}</span></div>`;
+  }).join("");
+
+  const F = [["all","全部"],["new","未开始"],["learning","学习中"],["mastered","已掌握"],["rewrite","需重写"],["flag","错题本"]];
+  $("#filters").innerHTML = F.map(([k, n]) => {
+    const c = k === "all" ? 100 : P.filter(p => k === "flag" ? rec(p.id).flagged : rec(p.id).status === k).length;
+    return `<button class="${filter === k ? "on" : ""}" data-filter="${k}" aria-pressed="${filter === k}">${n} ${c}</button>`;
+  }).join("");
+  const show = p => filter === "all" || (filter === "flag" ? rec(p.id).flagged : rec(p.id).status === filter);
+  $("#groups").innerHTML = CATS.map((c, ci) => {
+    const ps = P.filter(p => p.cat === c && show(p));
+    if (!ps.length) return "";
+    return `<div class="group"><h3>${catSVG("normal", 28, KORDER[ci % 5])}${esc(c)}</h3><ul class="plist">${ps.map(p => {
+      const r = rec(p.id);
+      return `<li><a href="#p-${p.id}"><span class="num">${p.id}</span><span class="nm">${esc(p.t)}</span>${r.flagged ? '<span class="flag">错题</span>' : ""}<span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span></a></li>`;
+    }).join("")}</ul></div>`;
+  }).join("") || `<div class="empty">${catSVG("sleep", 56, "white")}<div>这里还没有题目。</div></div>`;
+  $("#dailySel").value = String(S.settings.daily || 3);
+  renderStats(); renderAch();
+}
+
+
+function fmtDur(sec) { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? `${h}<small>小时</small>${m}<small>分</small>` : `${m}<small>分钟</small>`; }
+const fmtMin = sec => sec >= 3600 ? `${Math.floor(sec / 3600)} 小时 ${Math.round(sec % 3600 / 60)} 分` : `${Math.max(1, Math.round(sec / 60))} 分钟`;
+function renderStats() {
+  const x = statCtx(), t = x.t;
+  const timed = x.learnOk.filter(l => l.sec > 0);
+  const avg = timed.length ? timed.reduce((a, l) => a + l.sec, 0) / timed.length : 0;
+  // 近 12 周打卡格子（周一开头）
+  const [y, mo, dd] = t.split("-").map(Number), dow = (new Date(y, mo - 1, dd).getDay() + 6) % 7;
+  const start = addDays(t, -(7 * 11 + dow));
+  const doneOn = {}; for (const l of x.logs) doneOn[l.d] = (doneOn[l.d] || 0) + 1;
+  let cells = "";
+  for (let i = 0; i < 84; i++) {
+    const d = addDays(start, i); if (d > t) { cells += '<i style="visibility:hidden"></i>'; continue; }
+    const sec = x.days[d] || 0, act = x.activeDays.has(d);
+    const lv = sec >= 5400 ? 4 : sec >= 2700 ? 3 : sec >= 900 ? 2 : (sec >= 60 || act) ? 1 : 0;
+    const [, mm, d2] = d.split("-");
+    cells += `<i class="l${lv}${d === t ? " today" : ""}" title="${+mm}月${+d2}日 · ${sec ? fmtMin(sec) : act ? "有学习记录" : "没有学习"}${doneOn[d] ? " · 完成 " + doneOn[d] + " 题" : ""}"></i>`;
+  }
+  const diff = ["简单", "中等", "困难"].map(dn => { const ps = x.recs.filter(z => z.p.d === dn); const m = ps.filter(z => z.r.status === "mastered").length; return `<div class="drow"><span class="d-${dn}">${dn}</span><div class="bar"><i class="m" style="width:${m / ps.length * 100}%"></i></div><span class="note">${m}/${ps.length}</span></div>`; }).join("");
+  const fast = [...timed].sort((a, b) => a.sec - b.sec).slice(0, 3);
+  $("#stats").innerHTML = `<div class="figs">
+<div class="fig"><div class="v">${x.mastered}<small>/ 100</small></div><div class="l">已掌握（学过 ${x.learned} 题）</div></div>
+<div class="fig"><div class="v">${fmtDur(x.totalSec)}</div><div class="l">累计学习时长</div></div>
+<div class="fig"><div class="v">${x.streak}<small>天</small></div><div class="l">连续打卡（最长 ${x.longest} 天）</div></div>
+<div class="fig"><div class="v">${x.firstDoneN ? Math.round(x.indepRate * 100) : "–"}<small>%</small></div><div class="l">首刷独立完成率</div></div></div>
+<div class="mini"><span>平均首刷用时 <b>${avg ? fmtMin(avg) : "–"}</b></span><span>回顾 <b>${x.reviews}</b> 次</span><span>重写 <b>${x.rewrites}</b> 次</span><span>运行测试 <b>${S.stats.runs || 0}</b> 次</span><span>一次跑通 <b>${S.stats.firstTry || 0}</b> 题</span><span>错题本 <b>${x.recs.filter(z => z.r.flagged).length}</b> 题</span></div>
+<div class="statgrid"><div class="panelbox"><h3>最近 12 周</h3><div class="heat" role="img" aria-label="最近 12 周每天的学习时长">${cells}</div>
+<div class="hleg">少 <i style="background:var(--bg)"></i><i class="l1" style="background:color-mix(in srgb,var(--teal) 25%,var(--bg))"></i><i style="background:color-mix(in srgb,var(--teal) 50%,var(--bg))"></i><i style="background:color-mix(in srgb,var(--teal) 75%,var(--bg))"></i><i style="background:var(--teal)"></i> 多 · 格子按天，一列是一周</div></div>
+<div class="panelbox"><h3>按难度</h3>${diff}<h3 style="margin-top:14px">首刷最快</h3>${fast.length ? `<ol class="fast">${fast.map(l => `<li><span>${l.p.id}. ${esc(l.p.t)}</span><b>${fmtMin(l.sec)}</b></li>`).join("")}</ol>` : '<p class="note">独立完成第一道题后，这里会显示用时最短的几题。</p>'}</div></div>
+<p class="note" style="margin-top:10px">学习时长只在你操作页面时计时。12 月 22 日之前没有按天记录，那几天按每道题的首刷用时算到它完成的那天、复习用时算到复习当天。</p>`;
+}
+function renderAch() {
+  const x = statCtx(), got = ACH.filter(a => S.stats.ach[a.id]), n = ACH.length;
+  const pct = a => { if (!a.g) return 0; try { const [c, g] = a.g(x); return c / g; } catch { return 0; } };
+  const order = [...ACH].sort((a, b) => (!!S.stats.ach[b.id] - !!S.stats.ach[a.id]) || (S.stats.ach[b.id] || "").localeCompare(S.stats.ach[a.id] || "") || (!!a.hide - !!b.hide) || (pct(b) - pct(a)));
+  const shown = achAll ? order : order.slice(0, 9);
+  $("#ach").innerHTML = `<div class="achhead"><b style="font-size:18px">已解锁 ${got.length} / ${n}</b><div class="bar"><i class="m" style="width:${got.length / n * 100}%;background:#e2b43b"></i></div><span class="note">${Math.round(got.length / n * 100)}%</span></div>
+<div class="achs">${shown.map(a => {
+    const on = !!S.stats.ach[a.id], hid = a.hide && !on;
+    let prog = "";
+    if (!on && a.g) { try { const [c, g] = a.g(x); prog = `<span class="pb"><i style="width:${Math.min(100, c / g * 100)}%"></i></span><span>${c}/${g}</span>`; } catch {} }
+    return `<div class="ach${on ? "" : " off"}">${badgeSVG(a, on, 58)}<div><div class="n">${hid ? "隐藏成就" : esc(a.n)}</div><div class="d">${hid ? "继续刷题，总有一天会碰到。" : esc(a.d)}</div>
+<div class="meta"><span class="tier" style="background:${on ? TIER_COLOR[a.t] : "#8a8079"}">${a.t}</span>${on ? `<span>${S.stats.ach[a.id]} 解锁</span>` : prog}</div></div></div>`;
+  }).join("")}</div>
+<div style="margin-top:10px"><button id="achMore">${achAll ? "收起" : `展开全部 ${n} 个成就`}</button></div>`;
+}
+let achAll = false;
+
+/* ---------- Python 运行器（Pyodide：先下载并显示进度，再在 Worker 里启动，失败则在页面里运行） ---------- */
+const PY_SRCS = (() => { const l = []; try { l.push(["本站", new URL("py/", location.href).href]); } catch {} l.push(["jsDelivr", "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"]); return l; })();
+const PY = (() => {
+  const st = {stage:"idle", got:0, total:13.7e6, err:"", t0:0, where:"", src:""};
+  const subs = new Set();
+  const emit = () => subs.forEach(f => { try { f(st); } catch {} });
+  const wsrc = base => `importScripts("${base}pyodide.js");
+let py=null;
+self.onmessage=async(e)=>{const m=e.data;try{
+ if(m.type==="init"){
+  if(m.stdlib){const of=self.fetch.bind(self);const lib=m.stdlib;self.fetch=(u,o)=>String(u&&u.url||u).endsWith("python_stdlib.zip")?Promise.resolve(new Response(lib.slice(0),{headers:{"content-type":"application/zip"}})):of(u,o);}
+  py=await loadPyodide({indexURL:"${base}"});py.runPython(m.harness);postMessage({type:"ready"});}
+ else if(m.type==="run"){py.globals.set("_code",m.code);py.globals.set("_spec",m.spec);const r=py.runPython("run_all(_code,_spec)");postMessage({type:"result",id:m.id,r});}
+ else if(m.type==="snip"){py.globals.set("_sol",m.sol);py.globals.set("_snip",m.snip);py.globals.set("_inc",!!m.inc);const r=py.runPython("run_snippet(_sol,_snip,_inc)");postMessage({type:"result",id:m.id,r});}
+ else if(m.type==="reset"){py.runPython("reset_scratch()");postMessage({type:"result",id:m.id,r:"{}"});}
+}catch(err){postMessage({type:"error",id:m.id,error:String(err)});}};`;
+  let w = null, mainPy = null, ready = null, seq = 0;
+  const waiting = {};
+  let stdlib = null;
+  async function download(base, local) {
+    const FILES = [["pyodide.asm.wasm", 10088051], [local ? "python_stdlib.b64.txt" : "python_stdlib.zip", local ? 3122496 : 2341872], ["pyodide.asm.js", 1229099], ["pyodide-lock.json", 106335], ["pyodide.js", 14761]];
+    st.stage = "download"; st.got = 0; st.total = FILES.reduce((a, f) => a + f[1], 0); emit();
+    await Promise.all(FILES.map(async ([f]) => {
+      const res = await fetch(base + f);
+      if (!res.ok) throw new Error(f + " HTTP " + res.status);
+      const keep = f.endsWith(".b64.txt"), parts = [];
+      if (!res.body || !res.body.getReader) { const b = new Uint8Array(await res.arrayBuffer()); st.got += b.length; emit(); if (keep) parts.push(b); }
+      else { const rd = res.body.getReader(); for (;;) { const {done, value} = await rd.read(); if (done) break; st.got += value.length; emit(); if (keep) parts.push(value); } }
+      if (keep) {
+        const txt = new TextDecoder().decode(await new Blob(parts).arrayBuffer()).trim();
+        const bin = atob(txt), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        stdlib = u8.buffer;
+      }
+    }));
+  }
+  const withTimeout = (pr, ms, msg) => Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
+  function startWorker(base) {
+    const url = URL.createObjectURL(new Blob([wsrc(base)], {type:"text/javascript"}));
+    w = new Worker(url);
+    return new Promise((res, rej) => {
+      w.onmessage = e => {
+        const m = e.data;
+        if (m.type === "ready") res();
+        else if (m.type === "error" && m.id == null) rej(new Error(m.error));
+        else if (waiting[m.id]) { waiting[m.id](m); delete waiting[m.id]; }
+      };
+      w.onerror = e => { e.preventDefault && e.preventDefault(); rej(new Error(e.message || "后台线程出错")); };
+      w.postMessage({type:"init", harness:S.data.harness, stdlib});
+    });
+  }
+  async function startMain(base) {
+    if (!window.loadPyodide) await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = base + "pyodide.js"; sc.onload = res; sc.onerror = () => rej(new Error("pyodide.js 加载失败")); document.head.appendChild(sc); });
+    const of = window.fetch;
+    if (stdlib) { const lib = stdlib; window.fetch = (u, o) => String(u && u.url || u).endsWith("python_stdlib.zip") ? Promise.resolve(new Response(lib.slice(0), {headers:{"content-type":"application/zip"}})) : of.call(window, u, o); }
+    try { mainPy = await window.loadPyodide({indexURL:base}); } finally { window.fetch = of; }
+    mainPy.runPython(S.data.harness);
+  }
+  async function tryBase(name, base) {
+    st.src = name;
+    const local = name === "本站";
+    stdlib = null;
+    let dlErr = "";
+    try { await withTimeout(download(base, local), 240000, "下载超过 4 分钟"); }
+    catch (e) { dlErr = "预下载失败：" + e.message; if (local) throw new Error(name + "：" + dlErr); }
+    st.stage = "init"; emit();
+    try { await withTimeout(startWorker(base), 60000, "后台启动超时"); st.where = "worker"; return; }
+    catch (e) {
+      if (w) { w.terminate(); w = null; }
+      try { await withTimeout(startMain(base), 90000, "页面内启动超时"); st.where = "main"; return; }
+      catch (e2) { throw new Error(`${name}：${dlErr ? dlErr + "；" : ""}后台 ${e.message}；页面内 ${e2.message}`); }
+    }
+  }
+  async function boot() {
+    st.t0 = Date.now(); st.err = "";
+    const errs = [];
+    for (const [name, base] of PY_SRCS) {
+      try { await tryBase(name, base); st.stage = "ready"; emit(); return; }
+      catch (e) { errs.push(e.message); }
+    }
+    st.stage = "error"; st.err = errs.join(" ｜ "); emit();
+    throw new Error(st.err);
+  }
+  function ensure() {
+    if (!ready) { ready = boot(); ready.catch(() => { ready = null; }); }
+    return ready;
+  }
+  return {
+    state: st,
+    on(f) { subs.add(f); return () => subs.delete(f); },
+    warm() { ensure().catch(() => {}); },
+    run(code, spec) { return call({type:"run", code, spec:JSON.stringify(spec)}, 30000); },
+    snip(sol, snip, inc) { return call({type:"snip", sol, snip, inc}, 15000); },
+    reset() { return call({type:"reset"}, 15000); }
+  };
+  async function call(msg, limit) {
+      await ensure();
+      if (st.where === "main") {
+        const g = mainPy.globals;
+        if (msg.type === "run") { g.set("_code", msg.code); g.set("_spec", msg.spec); return JSON.parse(mainPy.runPython("run_all(_code,_spec)")); }
+        if (msg.type === "snip") { g.set("_sol", msg.sol); g.set("_snip", msg.snip); g.set("_inc", !!msg.inc); return JSON.parse(mainPy.runPython("run_snippet(_sol,_snip,_inc)")); }
+        mainPy.runPython("reset_scratch()"); return {};
+      }
+      if (!w) { const base = PY_SRCS.find(x => x[0] === st.src)[1]; st.stage = "init"; emit(); await withTimeout(startWorker(base), 60000, "后台线程重启超时"); st.stage = "ready"; emit(); }
+      const id = ++seq;
+      return new Promise((res, rej) => {
+        const to = setTimeout(() => { delete waiting[id]; w.terminate(); w = null; rej(new Error("TIMEOUT")); }, limit);
+        waiting[id] = m => { clearTimeout(to); m.type === "result" ? res(JSON.parse(m.r)) : rej(new Error(m.error)); };
+        w.postMessage({...msg, id});
+      });
+  }
+})();
+function pyText(st) {
+  const secs = st.t0 ? Math.round((Date.now() - st.t0) / 1000) : 0;
+  if (st.stage === "download") return `正在从${st.src}下载 Python 运行环境 ${(Math.min(st.got, st.total) / 1048576).toFixed(1)} / ${(st.total / 1048576).toFixed(1)} MB（已 ${secs} 秒；只有第一次需要，之后有缓存）`;
+  if (st.stage === "init") return `下载完成，正在启动 Python…（已 ${secs} 秒）`;
+  if (st.stage === "error") return "Python 运行环境没准备好：" + st.err;
+  if (st.stage === "ready") return "Python 已就绪";
+  return "";
+}
+
+/* ---------- 编辑器 ---------- */
+let cm = null, plain = null;
+const edBox = document.createElement("div");
+function mountEditor(host, code) {
+  if (!edBox.firstChild) {
+    if (window.CodeMirror) {
+      cm = CodeMirror(edBox, {value:code, mode:"python", lineNumbers:true, indentUnit:4, tabSize:4, viewportMargin:Infinity,
+        extraKeys:{Tab:c => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "), "Shift-Tab":c => c.indentSelection("subtract")}});
+      cm.on("change", (_, ch) => { if (ch.origin === "setValue") return; if (cur) { cur.r.code = cm.getValue(); saveRec(cur.p.id); } });
+    } else {
+      plain = document.createElement("textarea"); plain.id = "plainEd"; plain.spellcheck = false; edBox.appendChild(plain);
+      plain.addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); const s = plain.selectionStart; plain.setRangeText("    ", s, plain.selectionEnd, "end"); } });
+      plain.addEventListener("input", () => { if (cur) { cur.r.code = plain.value; saveRec(cur.p.id); } });
+    }
+  }
+  host.appendChild(edBox);
+  setCode(code);
+  if (cm) setTimeout(() => cm.refresh(), 0);
+}
+function setCode(c) { if (cm) { if (cm.getValue() !== c) cm.setValue(c); } else if (plain) plain.value = c; }
+const getCode = () => cm ? cm.getValue() : plain ? plain.value : "";
+
+/* ---------- Python 草稿区 ---------- */
+const pyLit = v => v === null ? "None" : v === true ? "True" : v === false ? "False" : Array.isArray(v) ? "[" + v.map(pyLit).join(", ") + "]" : typeof v === "string" ? JSON.stringify(v) : String(v);
+function scratchExample(p) {
+  if (p.kind === "design") {
+    const t = p.tests[0].in, lines = [`obj = ${t.ops[0]}(${t.args[0].map(pyLit).join(", ")})`];
+    t.ops.slice(1, 4).forEach((op, i) => lines.push(`print(obj.${op}(${t.args[i + 1].map(pyLit).join(", ")}))`));
+    return "# 先在上面的编辑器写好类，再勾选“载入解法代码”\n" + lines.join("\n");
+  }
+  if (p.prep) return `# 链表/树的小工具：make_list([1,2,3])、list_vals(head)、make_tree([3,9,20,None,None,15,7])、tree_vals(root)\nh = make_list([1, 2, 3])\nlist_vals(h)`;
+  const a = p.tests[0].in.map((v, i) => p.args[i] === "L" ? `make_list(${pyLit(v)})` : p.args[i] === "T" ? `make_tree(${pyLit(v)})` : p.args[i] === "LL" ? `[make_list(x) for x in ${pyLit(v)}]` : pyLit(v));
+  const call = `Solution().${p.fn}(${a.join(", ")})`;
+  const wrap = p.out === "L" ? `list_vals(${call})` : p.out === "T" ? `tree_vals(${call})` : call;
+  return `# 随便写几行试一试，最后一行是表达式的话会直接显示它的值\n# 勾选“载入解法代码”后，可以直接调用上面写的 Solution\nprint("试试看")\n${wrap}`;
+}
+let scm = null, scPlain = null;
+const scBox = document.createElement("div");
+function scratchHTML(showEditor) {
+  const r = cur.r, open = cur.scOpen ? "open" : "";
+  const inc = cur.scInc ?? showEditor;
+  return `<details class="scratch" id="scDet" ${open}><summary>${catSVG("normal", 26, "black")}Python 草稿区：随手跑几行代码</summary><div class="in">
+<div class="edwrap"><div id="scHost"></div></div>
+<div class="row"><button class="pri" id="scRun">运行（Ctrl+Enter）</button><label><input type="checkbox" id="scInc" ${inc ? "checked" : ""}>先载入上面的解法代码</label><button id="scReset">清空变量</button><button id="scEx">换回示例</button></div>
+<pre class="scout" id="scOut">${cur.scOut || '<span class="m">运行结果会显示在这里。变量会一直保留，点“清空变量”重来。</span>'}</pre>
+<p class="note">小工具：make_list([1,2,3]) 建链表，list_vals(head) 看链表，make_tree([1,None,2]) 建树，tree_vals(root) 看树。这里的运行不影响做题进度和测试。</p>
+</div></details>`;
+}
+function mountScratch() {
+  const host = $("#scHost"); if (!host) return;
+  const code = cur.r.scratch || scratchExample(cur.p);
+  if (!scBox.firstChild) {
+    if (window.CodeMirror) {
+      scm = CodeMirror(scBox, {value:code, mode:"python", lineNumbers:true, indentUnit:4, tabSize:4, viewportMargin:Infinity,
+        extraKeys:{Tab:c => c.somethingSelected() ? c.indentSelection("add") : c.replaceSelection("    "), "Shift-Tab":c => c.indentSelection("subtract"), "Ctrl-Enter":() => runScratch(), "Cmd-Enter":() => runScratch()}});
+      scm.on("change", (_, ch) => { if (ch.origin === "setValue") return; if (cur) { cur.r.scratch = scm.getValue(); saveRec(cur.p.id); } });
+    } else {
+      scPlain = document.createElement("textarea"); scPlain.id = "scPlain"; scPlain.spellcheck = false; scPlain.style.cssText = "font-family:JetBrains Mono,monospace;min-height:110px;border:0;border-radius:0"; scBox.appendChild(scPlain);
+      scPlain.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runScratch(); } else if (e.key === "Tab") { e.preventDefault(); scPlain.setRangeText("    ", scPlain.selectionStart, scPlain.selectionEnd, "end"); } });
+      scPlain.addEventListener("input", () => { if (cur) { cur.r.scratch = scPlain.value; saveRec(cur.p.id); } });
+    }
+  }
+  host.appendChild(scBox);
+  if (scm) { if (scm.getValue() !== code) scm.setValue(code); setTimeout(() => scm.refresh(), 0); } else if (scPlain) scPlain.value = code;
+}
+const getScratch = () => scm ? scm.getValue() : scPlain ? scPlain.value : "";
+let scBusy = false;
+async function runScratch() {
+  if (scBusy || !cur) return;
+  const out = $("#scOut"), btn = $("#scRun"), p = cur.p;
+  const inc = $("#scInc") ? $("#scInc").checked : false;
+  scBusy = true; if (btn) btn.disabled = true;
+  const show = () => { const o = $("#scOut"); if (o && PY.state.stage !== "ready") o.innerHTML = `<span class="m">${esc(pyText(PY.state))}</span>`; };
+  show(); const off = PY.on(show);
+  if (PY.state.stage === "ready" && out) out.innerHTML = '<span class="m">运行中…</span>';
+  let html;
+  try {
+    countStat("scr");
+    const r = await PY.snip(edBox.isConnected ? getCode() : (cur.r.code || ""), getScratch(), inc);
+    html = (r.out ? esc(r.out) : "") + (r.value != null ? `<span class="v">${r.out && !r.out.endsWith("\n") ? "\n" : ""}→ ${esc(r.value)}</span>` : "") + (r.err ? `<span class="e">${r.out ? "\n" : ""}${esc(r.err)}</span>` : "");
+    if (!html) html = '<span class="m">（运行完成，没有输出）</span>';
+  } catch (e) {
+    html = `<span class="e">${e.message === "TIMEOUT" ? "运行太久被停下了（可能有死循环）。变量已被清空。" : "Python 没准备好：" + esc(PY.state.err || e.message)}</span>`;
+  } finally { off(); scBusy = false; }
+  if (!cur || cur.p !== p) return;
+  cur.scOut = html; checkAch();
+  const o = $("#scOut"); if (o) o.innerHTML = html;
+  const b = $("#scRun"); if (b) b.disabled = false;
+}
+
+/* ---------- 喵老师（Claude） ---------- */
+async function getSample() {
+  if (S.sample !== undefined) return S.sample;
+  try { S.sample = window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch { S.sample = null; }
+  return S.sample;
+}
+const SYS = `你是“喵老师”，一只耐心、说话温柔的小猫算法老师。学生是算法小白，正在用 Python 刷 LeetCode Hot 100，准备实习笔试和面试。你用中文、一问一答的方式，带她把思路原理弄懂、把代码自己写对。
+
+【总原则】
+- 每次只推进一小步：先回应学生刚说的内容，然后只问一个问题。回复要短，一般不超过 150 字。
+- 绝不直接给出完整思路或完整代码。学生说对了就肯定，并追问“为什么”；说错了不要直接纠正，而是举一个具体的小例子，让她自己发现。
+- 学生没请求提示时，不要主动给方法；只在她明显卡住或说错时，针对卡住的那一点提问。
+- 不要求术语，她用自己的话说清楚就算对；可以在她说对之后告诉她这个做法常用的名字。
+- 偶尔可以说“喵”，别每句都说。
+- 格式：纯文本，可以用 **加粗** 和 \`行内代码\`。除非是第 3 级提示或引用学生自己的代码，否则不要写代码块；即使写，也不超过 2 行。
+
+【四个步骤和通过标准】
+第 1 步 手推例子（不写代码）：用给定的小例子，请她一步一步手动算出答案，说明每一步怎么做、为什么这么做。通过标准：正确走完例子得到答案，并能说出关键步骤的理由。
+第 2 步 口述思路：请她用自己的话讲出完整解法（怎么遍历、用什么记录信息、什么时候更新答案、边界情况怎么办）。只针对卡住或遗漏的地方提问。通过标准：思路正确且完整，能处理题目里的边界情况。能说出时间复杂度更好，但不强求。
+第 3 步 分块写代码：刚进入这一步时，先把解法拆成 2 到 5 个功能块（按作用命名，比如“初始化”“扩大窗口”“收缩窗口”“返回答案”），并且必须单独一行用这个格式写出来：【分块】1. 名称｜2. 名称｜3. 名称。然后请她在编辑器里写第 1 块。之后她每次提交，只检查当前块：对了就简单说明对在哪，然后单独一行写【当前块：k】（k 是下一块的序号），请她写下一块；错了不要给正确代码，而是挑一个具体的小输入，请她照着自己的代码一步步说出变量的值，直到她自己发现问题。网页会运行测试，测试结果会出现在状态里；全部通过时网页会带她进入第 4 步。
+第 4 步 合上答案重做：她看不到之前的对话。先请她独立复述完整思路。这一步要严格：不主动给任何提示，只指出“还有哪部分没讲到”或“这里和题意不符”，让她自己补上。复述完整正确时输出通过标记。之后她会在空白编辑器里重写代码，由网页运行测试判断。
+
+【三级提示】学生点“提示”按钮时，状态里会写明等级。只给这一级，并且针对她当前卡住的地方：
+- 第 1 级：提醒她现在要解决的是什么问题（这一小步的目标），不提方法。
+- 第 2 级：提示相关的概念、数据结构或技巧（例如“哈希表可以 O(1) 查一个值出没出现过”），不说具体怎么写。
+- 第 3 级：给出具体的实现方向，可以给不超过 2 行的关键代码或伪代码，但仍然不给整块代码。
+
+【标记】
+- 第 1、2 步，以及第 4 步的复述：当通过标准达到时，必须在回复最后单独一行写【本步通过】（就这五个字加括号，不要加粗、不要加空格），并告诉她点“进入下一步”按钮。已经达标就不要再追问细节；没写【本步通过】就不要说“进入下一步”。没达到就绝对不要写。第 3 步不用这个标记。
+- 第 3 步的分块和换块标记见上。
+
+下面的参考解法只供你判断学生对不对，绝对不能把它（或它的关键代码）透露给学生。`;
+
+function specOf(p) { const s = {}; for (const k of ["kind","fn","cls","args","out","cmp","prep","show","params","tests"]) if (p[k] != null) s[k] = p[k]; return s; }
+function exText(p, i) {
+  const t = p.tests[i]; if (!t) return "";
+  if (p.kind === "design") return `操作：${JSON.stringify(t.in.ops)}\n参数：${JSON.stringify(t.in.args)}\n输出：${JSON.stringify(t.out)}`;
+  const names = p.show || p.params || [];
+  return names.map((n, j) => `${n} = ${JSON.stringify(t.in[j])}`).join(", ") + `\n输出：${JSON.stringify(t.out)}`;
+}
+function probBlock(p) {
+  return `【题目】${p.id}. ${p.t}（${p.cat}，${p.d}）\n${p.desc}\n【函数签名】\n${p.starter}\n【示例 1】${exText(p, 0)}\n【示例 2】${exText(p, 1)}\n【参考解法（保密）】\n${p.ref}`;
+}
+function stateBlock(p, r) {
+  const st = r.step;
+  let s = `【当前状态】第 ${st} 步（${STEPS[st].name}）；模式：${r.mode === "review" ? "回顾（已经学过，现在合上答案重做）" : "学习"}`;
+  if (st === 1) s += `\n【手推用的例子】${exText(p, 0)}`;
+  if (st === 3) {
+    if (r.blocks.length) s += `\n【分块】${r.blocks.map((b, i) => (i + 1) + ". " + b).join("｜")}；当前写第 ${r.blk} 块`;
+    const said = r.chat[2].filter(m => m.r === "u").slice(-3).map(m => m.t).join(" / ");
+    if (said) s += `\n【她在第 2 步说的思路（节选）】${said}`;
+  }
+  if (st === 4) s += `\n【第 4 步阶段】${r.s4 === "say" ? "复述思路" : "重写代码"}`;
+  const showCode = st === 3 || (st === 4 && r.s4 === "code");
+  if (showCode) s += `\n【学生当前代码】\n\`\`\`python\n${(edBox.isConnected ? getCode() : "") || r.code}\n\`\`\``;
+  if (st >= 3 && r.test) s += `\n【最近一次测试】${r.test}`;
+  return s;
+}
+function buildMsgs(p, r, action, histUpto) {
+  const hist = r.chat[r.step].slice(0, histUpto);
+  const msgs = [{role:"user", content:SYS.replace("“喵老师”", `“${KINDS[kindFor(p.id)].name}老师”（学生也叫你喵老师）`) + "\n\n" + probBlock(p) + "\n\n（下面是你们这一步之前的对话。）"}, {role:"assistant", content:"好的喵，我准备好了。"}];
+  for (const m of hist) {
+    const role = m.r === "u" ? "user" : "assistant", content = m.r === "u" ? (m.tag ? `（${m.tag}）` : "") + m.t : m.t;
+    const last = msgs[msgs.length - 1];
+    if (last.role === role) last.content += "\n" + content; else msgs.push({role, content});
+  }
+  const final = stateBlock(p, r) + "\n【学生动作】" + action;
+  const last = msgs[msgs.length - 1];
+  if (last.role === "user") last.content += "\n\n" + final; else msgs.push({role:"user", content:final});
+  return msgs;
+}
+const clean = t => t.replace(/^.*【分块】.*$/gm, "").replace(/【当前块[:：]\s*\d+】/g, "").replace(/\**【\s*本步通过\s*】\**/g, "").replace(/\n{3,}/g, "\n\n").trim();
+
+let aborter = null;
+async function ask(action, opt = {}) {
+  if (busy || !cur) return;
+  const {p, r} = cur, step = r.step;
+  touch(p, r);
+  const sample = await getSample();
+  if (!sample) { toast("喵老师只能在 Claude 里打开本页时使用"); return; }
+  const hist = r.chat[step];
+  if (opt.user != null) hist.push({r:"u", t:opt.user, tag:opt.tag || ""});
+  const upto = opt.user != null ? hist.length - 1 : hist.length;
+  busy = true; busySince = Date.now(); renderPanel();
+  aborter = new AbortController();
+  try {
+    const res = await sample(buildMsgs(p, r, action, upto), {modelTier:"default", cache:false, signal:aborter.signal,
+      onText:({text}) => { const b = $("#live"); if (b && text && cur && cur.r === r) b.innerHTML = md(clean(text)); }});
+    const raw = res.text || "";
+    if (step === 3) {
+      const mb = raw.match(/【分块】(.+)/);
+      if (mb) { r.blocks = mb[1].split(/[｜|]/).map(x => x.replace(/^\s*\d+[.、．]\s*/, "").trim()).filter(Boolean).slice(0, 6); r.blk = 1; }
+      const mk = raw.match(/【当前块[:：]\s*(\d+)】/);
+      if (mk) r.blk = Math.min(+mk[1], Math.max(r.blocks.length, 1) + 1);
+    }
+    if (step !== 3 && (/【\s*本步通过\s*】/.test(raw) || /(点|按)[^。！\n]{0,4}[“"「]?(进入下一步|进入第\s*[二三四2-4]\s*步|开始重写)/.test(raw))) r.passed[step] = true;
+    r.chat[step].push({r:"a", t:clean(raw) || (r.passed[step] ? "这一步完成啦！点上面的按钮进入下一步吧。" : "喵？我刚才走神了，你能再说一次吗？")});
+  } catch (e) {
+    const code = e && e.code;
+    if (code !== "cancelled") r.chat[step].push({r:"a", t: code === "rate_limited" ? "喵老师有点累了（额度暂时用完），过一会儿再来吧。" : code === "not_granted" ? "需要允许本页使用 Claude，喵老师才能说话。刷新页面后，在弹出的授权提示里点允许。" : `喵老师刚才没接上话，再发一次试试。（错误代码：${code || "unknown"}）`, err:true});
+    else r.chat[step].push({r:"a", t:"（已停止）", err:true});
+  }
+  busy = false; aborter = null;
+  saveRec(p.id, true);
+  if (cur && cur.r === r && view === "prob") renderPanel();
+}
+
+function parseJudge(t) {
+  const m = t.match(/\b(PASS|FAIL)\b/i);
+  let pass = null;
+  if (m) pass = m[1].toUpperCase() === "PASS";
+  else { const a = t.indexOf("{"), b = t.lastIndexOf("}"); if (a >= 0 && b > a) { try { const o = JSON.parse(t.slice(a, b + 1)); if (typeof o.pass === "boolean") return {pass:o.pass, say:String(o.say || "")}; } catch {} } }
+  const say = t.replace(/^\s*\**\s*(PASS|FAIL)\s*\**\s*[:：]?\s*/i, "").trim();
+  return {pass, say};
+}
+const CRIT = {1:"正确走完例子得到答案，并能说出关键步骤的理由（表达不必完美）。", 2:"思路正确且完整，能处理题目里的边界情况（复杂度不强求，表达不必用术语）。", 4:"独立复述的思路正确且完整：怎么遍历、记录什么、什么时候更新/返回答案、关键边界情况。表达不必用术语。"};
+async function judge() {
+  const {p, r} = cur, step = r.step;
+  const sample = await getSample();
+  if (!sample) return {err:"老师只能在 Claude 里打开本页时使用"};
+  busy = true; busySince = Date.now(); renderPanel();
+  aborter = new AbortController();
+  const convo = r.chat[step].slice(-30).map(m => (m.r === "u" ? "学生：" : "老师：") + m.t).join("\n");
+  const prompt = `你是公正的算法老师，要判断学生是否已经达到这一步的通过标准。只看学生自己说出来的内容；如果对话里老师已经认可她达标，通常就算通过。\n${probBlock(p)}\n【当前步骤】第 ${step} 步（${STEPS[step].name}）\n【通过标准】${CRIT[step]}\n【这一步的对话】\n${convo || "（还没有对话）"}\n\n回复格式：第一行只写 PASS 或 FAIL 这一个词。第二行开始写给学生的话：PASS 就一句简短祝贺；FAIL 就具体指出还缺哪一点或哪里不对（不要直接给答案），不超过 80 字。`;
+  let out;
+  try {
+    const res = await sample(prompt, {modelTier:"default", cache:false, signal:aborter.signal});
+    const v = parseJudge(res.text || "");
+    out = v.pass === null ? {err:"老师的检查结果没看懂，再试一次"} : v;
+  } catch (e) { out = {err: e && e.code === "cancelled" ? "检查已停止" : `检查没成功（错误代码：${(e && e.code) || "unknown"}）`}; }
+  busy = false; aborter = null;
+  return out;
+}
+
+/* ---------- 做题页 ---------- */
+function openProblem(id, kind, silent) {
+  const p = BY[id]; if (!p) { location.hash = ""; return; }
+  const r = rec(id), t = today();
+  if (kind === "new") touch(p, r);
+  else if (r.status === "new") { r.step = 1; r.mode = "learn"; if (!r.code) r.code = p.starter; }
+  else if (kind === "review" || kind === "rewrite" || kind === "redo") {
+    startReview(p, r, kind);
+  }
+  cur = {p, r};
+  view = "prob";
+  $("#home").hidden = true; $("#prob").hidden = false;
+  if (!silent) window.scrollTo(0, 0);
+  renderProblem();
+}
+function touch(p, r) {
+  if (r.status !== "new") return;
+  r.status = "learning"; r.started = today(); r.step = 1; r.mode = "learn"; if (!r.code) r.code = p.starter;
+  saveRec(p.id, true);
+  const chip = document.querySelector("#ptop .s-new"); if (chip && cur && cur.r === r) { chip.className = "chip s-learning"; chip.textContent = STATUS.learning; }
+}
+function isPhantom(r) {
+  return r.status === "learning" && (r.step || 1) === 1 && !(r.log || []).length && ![1,2,3,4].some(k => (r.chat[k] || []).length);
+}
+function startReview(p, r, kind) {
+  r.fin = false; r.stime = 0; r.mode = "review"; r.rk = kind; r.step = 4; r.s4 = "say"; r.chat[4] = []; r.hints[4] = 0; r.passed[4] = false; r.viewed = false; r.test = null; r.code = p.starter;
+  saveRec(p.id, true);
+}
+const GO_RE = /(点|按)[^。！\n]{0,4}[“"「]?(进入下一步|进入第\s*[二三四2-4]\s*步|开始重写)/;
+function renderProblem() {
+  const {p, r} = cur;
+  if (r.step !== 3 && !r.passed[r.step]) {
+    const lastA = [...r.chat[r.step]].reverse().find(m => m.r === "a" && !m.err);
+    if (lastA && GO_RE.test(lastA.t)) { r.passed[r.step] = true; saveRec(p.id, true); }
+  }
+  $("#ptop").innerHTML = `<a class="back" href="#">← 首页</a><h1>${p.id}. ${esc(p.t)}</h1>
+<span class="chip">${esc(p.cat)}</span><span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span>
+<span class="timer" id="timer" title="首刷和每次复习分开计时；只在你操作这个窗口时计时"></span>
+<button id="flagBtn" aria-pressed="${r.flagged}">${r.flagged ? "已标为错题" : "标为错题"}</button>
+<a href="https://leetcode.cn/problems/${esc(p.slug)}/" target="_blank" rel="noopener" style="color:var(--bandink)">力扣原题 ↗</a>`;
+  tick(true);
+  renderSteps();
+  const exs = p.tests.slice(0, 2).map((_, i) => `<div class="ex"><b>示例 ${i + 1}</b><pre>${esc(exText(p, i))}</pre></div>`).join("");
+  $("#left").innerHTML = `<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">${catSVG("normal", 36)}<h2 style="font-size:24px">题目</h2></div>
+<div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
+<div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
+<button id="refBtn">看参考答案</button></div>
+<p class="note" style="margin-top:12px">版本 2026-12-22 · 分开计时 + 统计 + 成就</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+  renderPanel();
+  PY.warm();
+}
+function renderSteps() {
+  const {r} = cur;
+  $("#steps").innerHTML = [1,2,3,4].map(i => {
+    const ok = r.mode === "learn" ? (i < r.step) : false, now = i === r.step;
+    const dim = r.mode === "review" && i < 4;
+    const reach = r.mode === "learn" && i <= Math.max(r.max || 1, r.step) && !now;
+    return `<${reach ? `button data-step="${i}"` : "div"} class="st${now ? " now" : ""}${ok ? " ok" : ""}" ${dim ? 'style="opacity:.4"' : ""} aria-current="${now ? "step" : "false"}" ${reach ? `title="回看第 ${i} 步"` : ""}>
+${ok ? PAW : `<b>${i}</b>`}<span>${STEPS[i].name}</span></${reach ? "button" : "div"}>`;
+  }).join("");
+}
+function chatHTML(list) {
+  return list.map(m => m.r === "u"
+    ? `<div class="msg u"><div class="b">${m.tag ? `<span class="tag">${esc(m.tag)}</span>` : ""}${esc(m.t)}</div></div>`
+    : `<div class="msg a">${catSVG(m.err ? "sad" : "normal", 34)}<div class="b">${md(m.t)}</div></div>`).join("");
+}
+function renderPanel() {
+  const {p, r} = cur, st = r.step, hist = r.chat[st];
+  const showEditor = st === 3 || (st === 4 && r.s4 === "code");
+  const lvl = r.hints[st] || 0;
+  const t = today();
+  const over30 = timerMode(r) === "first" && r.time >= 1800 && !r.viewed;
+  let goalTitle = `第 ${st} 步 · ${STEPS[st].name}`, goalText = STEPS[st].goal;
+  if (st === 4) goalText = r.s4 === "say" ? "合上答案：先用自己的话完整复述思路。这一步喵老师不会主动提示。" : "复述通过！现在在空白编辑器里从头写一遍，全部测试通过才算掌握。";
+  if (r.mode === "review") goalTitle = (r.rk === "rewrite" ? "重写" : r.rk === "redo" ? "二刷" : "回顾") + " · 合上答案重做";
+  const passed = r.passed[st];
+  const nextLabel = st < 3 ? `进入第 ${st + 1} 步 →` : st === 3 ? "进入第 4 步：合上答案 →" : r.s4 === "say" ? "开始重写代码 →" : "";
+  const okNote = st === 3 ? (passed ? "测试已全部通过" : "测试全过后再进入最好") : st === 4 && r.s4 === "code" ? "" : (passed ? "老师已确认通过" : "觉得完成了就点右边，老师会先检查一下");
+  const next = nextLabel ? `<div class="gonext"><span class="note ${passed ? "ok-t" : ""}">${passed ? "✓ " : ""}${okNote}</span><button class="${passed ? "pri" : "soft"}" id="goNext">${nextLabel}</button></div>` : "";
+  const emptyChat = !hist.length && !busy;
+  const tn = KINDS[kindFor(p.id)].name + "老师";
+  const startLabel = st === 4 && r.s4 === "say" ? "开始复述" : st === 3 ? tn + "，帮我分块" : tn + "，开始吧";
+  const placeholder = st === 4 && r.s4 === "say" ? "用自己的话完整复述思路：怎么遍历、记什么、什么时候更新答案、边界情况…" :
+    st === 1 ? "说说这一步你怎么算、为什么这么算…" : st === 2 ? "用自己的话讲讲完整思路…" : "有问题就问，或者说说你卡在哪…";
+  const blocks = st === 3 && r.blocks.length ? `<div class="blocks" aria-label="代码分块">${r.blocks.map((b, i) => `<span class="${i + 1 === r.blk ? "on" : i + 1 < r.blk ? "ok" : ""}">${i + 1}. ${esc(b)}</span>`).join("")}</div>` : "";
+  $("#panel").innerHTML = `
+${over30 ? `<div class="banner">${catSVG("sleep", 34)}<span>已经 30 分钟了喵。可以看参考答案，但明天要重写这题。</span><button id="ref30">看答案</button></div>` : ""}
+<div class="goal">${catSVG(passed ? "happy" : "think", 52)}<div class="gt"><h2>${esc(goalTitle)}</h2><p>${esc(goalText)}</p><p class="tname">今天由 <b>${KINDS[kindFor(p.id)].name}老师</b> 带你学这题</p></div></div>
+${next}
+<div class="chat" id="chat" aria-live="polite">${emptyChat ? `<div class="empty">${catSVG("normal", 56)}<div>${st === 1 ? "先别急着写代码，我们拿例子手算一遍。" : st === 2 ? "例子会算了，现在把方法讲完整。" : st === 3 ? "思路清楚了，开始一块一块写代码。" : r.s4 === "say" ? "之前的对话已经收起来了。准备好就开始复述。" : ""}</div><button class="pri" id="startBtn">${startLabel}</button></div>` : chatHTML(hist)}
+${busy ? `<div class="msg a">${catSVG("think", 34)}<div class="b" id="live"><span class="thinking"><i></i><i></i><i></i></span> <span class="note" id="waitT">老师在想…</span></div></div><div class="waitbar"><button id="stopBtn">停止</button><span class="note" id="waitHint"></span></div>` : ""}</div>
+<div class="compose">
+ <textarea id="say" rows="3" placeholder="${esc(placeholder)}" ${busy ? "disabled" : ""}></textarea>
+ <div class="row">
+  <button class="pri" id="sendBtn" ${busy ? "disabled" : ""}>${st === 4 && r.s4 === "say" ? "提交复述" : "发送"}</button>
+  ${st === 3 ? `<button id="blockBtn" ${busy ? "disabled" : ""}>把第 ${r.blk} 块交给喵老师看</button>` : ""}
+  <span class="sp"></span>
+  ${[1,2,3].map(k => `<button class="hint${lvl >= k ? " used" : ""}" data-hint="${k}" ${busy || lvl < k - 1 ? "disabled" : ""} title="${["提醒要解决什么问题","提示相关概念","提示具体实现"][k-1]}">提示 ${"①②③"[k-1]}</button>`).join("")}
+ </div>
+ <div class="note">提示按 ① 要解决什么 → ② 相关概念 → ③ 具体实现 依次解锁。${st === 4 ? "第 4 步用了提示，这题就要明天再重写一次。" : "用到 ③ 的题会进错题本。"}${r.mode === "review" ? ` <button id="giveUp" style="min-height:36px;padding:2px 10px;font-size:13px;margin-left:6px">我卡住了，回去重新学</button>` : ""}</div>
+</div>
+${showEditor ? `${blocks}<div class="edwrap"><div class="edhead"><span>solution.py · Python 3</span><span id="pyStat">${pyStat(PY.state)}</span></div><div id="edHost"></div></div>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="runBtn">运行全部测试</button>${st === 4 ? "" : `<button id="resetBtn">恢复初始代码</button>`}<span class="note" id="pyNote" style="align-self:center"></span></div>
+<div class="results" id="results"></div>` : `<div class="note">${PAW} 代码编辑器在第 3 步解锁。</div>`}
+${scratchHTML(showEditor)}`;
+  mountScratch();
+  if (showEditor) {
+    mountEditor($("#edHost"), r.code || p.starter);
+    if (cur.lastRes) renderResults(cur.lastRes);
+  }
+  const say = $("#say");
+  if (say && cur.draft) say.value = cur.draft;
+  const ch = $("#chat"); if (ch) ch.scrollTop = ch.scrollHeight;
+}
+
+function renderResults(res) {
+  const box = $("#results"); if (!box) return;
+  if (res.compile) { box.innerHTML = `<div class="rsum">${catSVG("sad", 40)}<span class="bad-t">代码有语法错误</span></div><div class="case bad"><pre class="err">${esc(res.compile)}</pre></div>`; return; }
+  if (res.timeout) { box.innerHTML = `<div class="rsum">${catSVG("sleep", 40)}<span class="bad-t">运行太久被停下了，可能有死循环（检查 while 的条件和指针有没有移动）</span></div>`; return; }
+  if (res.fail) { box.innerHTML = `<div class="rsum">${catSVG("sad", 40)}<span class="bad-t">${esc(res.fail)}</span></div>`; return; }
+  const rs = res.results, ok = rs.filter(x => x.ok).length, all = ok === rs.length;
+  box.innerHTML = `<div class="rsum">${catSVG(all ? "happy" : "sad", 44)}<span class="${all ? "ok-t" : "bad-t"}"><b>${ok}/${rs.length}</b> 个测试通过${all ? "，太棒了喵！" : ""}</span></div>` +
+    rs.map(x => `<div class="case${x.ok ? "" : " bad"}"><div class="h"><span class="${x.ok ? "ok-t" : "bad-t"}">测试 ${x.i + 1} · ${x.ok ? "通过" : "未通过"}</span>${!x.ok && cur.r.step === 3 ? `<button data-debug="${x.i}">用这个例子找错</button>` : ""}</div>
+<div class="lbl">输入</div><pre>${esc(x.input)}</pre>
+${x.ok ? "" : `<div class="lbl">期望输出</div><pre>${esc(x.expected)}</pre>`}
+${x.err ? `<div class="lbl">报错</div><pre class="err">${esc(x.err)}</pre>` : `<div class="lbl">你的输出</div><pre>${esc(x.got)}</pre>`}
+${x.stdout ? `<details><summary class="lbl">print 输出</summary><pre>${esc(x.stdout)}</pre></details>` : ""}</div>`).join("");
+}
+function summarize(res) {
+  if (res.compile) return "语法错误：" + res.compile;
+  if (res.timeout) return "运行超时（可能死循环）";
+  if (res.fail) return res.fail;
+  const rs = res.results, ok = rs.filter(x => x.ok).length, bad = rs.find(x => !x.ok);
+  return `${ok}/${rs.length} 通过` + (bad ? `；第一个失败：输入 ${bad.input}；期望 ${bad.expected}；${bad.err ? "报错 " + bad.err : "实际 " + bad.got}` : "");
+}
+let runSeq = 0;
+async function runTests() {
+  const {p, r} = cur, code = getCode();
+  r.code = code;
+  const my = ++runSeq;
+  const btn = $("#runBtn"), note = $("#pyNote");
+  btn.disabled = true;
+  const show = () => { const n = $("#pyNote"); if (!n || my !== runSeq) return; n.textContent = PY.state.stage === "ready" ? "运行测试中…" : pyText(PY.state); };
+  show();
+  const off = PY.on(show), iv = setInterval(show, 1000);
+  const cancelBtn = document.createElement("button");
+  cancelBtn.textContent = "取消"; cancelBtn.id = "runCancel"; cancelBtn.style.cssText = "min-height:36px;padding:2px 12px;font-size:14px";
+  if (PY.state.stage !== "ready") btn.after(cancelBtn);
+  let res;
+  try {
+    res = await Promise.race([PY.run(code, specOf(p)), new Promise((_, rej) => cancelBtn.onclick = () => rej(new Error("CANCEL")))]);
+  } catch (e) {
+    res = e.message === "TIMEOUT" ? {timeout:true} : e.message === "CANCEL" ? {fail:"已取消。Python 环境会在后台继续下载，好了再点“运行全部测试”。"} :
+      {fail:"Python 运行环境出错了：" + (PY.state.err || e.message) + "。点“运行全部测试”会重试。"};
+  } finally { off(); clearInterval(iv); cancelBtn.remove(); }
+  if (!cur || cur.p !== p || my !== runSeq) return;
+  const n2 = $("#pyNote"); if (n2) n2.textContent = "";
+  const b2 = $("#runBtn"); if (b2) b2.disabled = false;
+  cur.lastRes = res;
+  r.test = summarize(res);
+  const all = !!(res.results && res.results.length && res.results.length === p.tests.length && res.results.every(x => x.ok));
+  if (res.results) {
+    countStat("runs");
+    if (r.step === 3 && !r.firstDone) { r.runs3 = (r.runs3 || 0) + 1; if (r.runs3 === 1 && all) countStat("firstTry"); }
+  }
+  if (all && r.step === 3) { r.passed[3] = true; r.code3 = code; }
+  saveRec(p.id, true);
+  checkAch();
+  if (all && r.step === 4 && r.s4 === "code" && !r.fin) { renderResults(res); finish(res); checkAch(); return; }
+  if (all && r.step === 3) { renderPanel(); return; }
+  renderResults(res);
+}
+/* 计时：首刷一段；每次复习 / 重写 / 二刷 / 重学各一段；做完首刷后只看题不计时 */
+function timerMode(r) {
+  if (r.mode === "review" && !r.fin) return "session";
+  if (!r.firstDone) return "first";
+  if (r.relearn && !r.fin) return "session";
+  return "paused";
+}
+const SESSION_NAME = {review:"本次回顾", rewrite:"本次重写", redo:"本次二刷"};
+function timerLabel(r) {
+  const m = timerMode(r), f = s => `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  if (m === "first") return `首刷用时 ${f(r.time || 0)}`;
+  if (m === "session") return `${r.mode === "review" ? (SESSION_NAME[r.rk] || "本次回顾") : "本次重学"} ${f(r.stime || 0)}`;
+  return `首刷用时 ${f(r.time || 0)} · 已完成`;
+}
+function finish(res) {
+  const {p, r} = cur, t = today();
+  const nOk = res ? res.results.filter(x => x.ok).length : 0, nAll = res ? res.results.length : 0;
+  const indep = !r.viewed && !(r.hints[4] > 0);
+  const k = r.mode === "review" ? (r.rk || "review") : (r.firstDone ? "relearn" : "learn");
+  const sec = k === "learn" ? (r.time || 0) : (r.stime || 0);
+  r.log.push({d:t, k, ok:indep, tests:`${nOk}/${nAll}`, sec, h:new Date().getHours(), at:Date.now()});
+  r.firstDone = true; r.relearn = false; r.stime = 0;
+  bumpDay(0);
+  if (indep) { r.status = "mastered"; r.done = r.done || t; r.last = t; r.due = null; if (k === "redo" || phase(t).key === "redo") r.r2 = true; }
+  else { r.status = "rewrite"; r.due = addDays(t, 1); r.flagged = true; r.last = t; }
+  r.mode = "learn"; r.step = 4; r.s4 = "code"; r.fin = true;
+  saveRec(p.id, true);
+  modal(`<div class="card celebrate"><div class="parade">${KORDER.map((k, i) => catSVG("happy", i === 2 ? 96 : 64, k)).join("")}</div><h2>${indep ? "独立完成，掌握啦！" : "写对了！"}</h2>
+<p class="ok-t"><b>Python 实际运行了 ${nAll} 个测试，${nOk}/${nAll} 全部通过</b></p>
+<p>${indep ? "这题已经标为“已掌握”，之后会安排回顾。" : (r.viewed ? "因为看过答案，" : "因为第 4 步用了提示，") + "明天首页会让你再重写一次，独立写出来才算掌握。"}</p>
+<div class="row" style="justify-content:center"><button data-close>看测试详情</button><button class="pri" data-go="home">回首页</button></div></div>`);
+}
+function modal(html) { const m = $("#modal"); m.innerHTML = html; m.hidden = false; const b = m.querySelector("button"); if (b) b.focus(); }
+function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; }
+function showRef(force) {
+  const {p, r} = cur;
+  const early = timerMode(r) === "first" && r.time < 1800;
+  if (!force && (early || r.mode === "review" || r.status !== "learning") && !r.viewed) {
+    modal(`<div class="card">${catSVG("think", 56)}<h2 style="font-size:24px">现在就看答案吗？</h2>
+<p>${early ? `这题才做了 ${Math.floor(r.time / 60)} 分钟。` : ""}看了答案，这题会进错题本，明天要重写一遍，独立写对才算掌握。</p>
+<div class="row"><button data-close>再想想</button><button class="pri" id="refYes">确定看答案</button></div></div>`);
+    return;
+  }
+  if (!r.viewed && r.mode === "learn" && r.status === "learning") { r.viewed = true; r.flagged = true; saveRec(p.id, true); }
+  if (r.mode === "review" && !r.viewed) { r.viewed = true; r.flagged = true; saveRec(p.id, true); }
+  if (!S.stats.peek) { S.stats.peek = 1; saveStats(true); setTimeout(checkAch, 800); }
+  modal(`<div class="card"><h2 style="font-size:24px">参考答案</h2><pre><code>${esc(p.ref)}</code></pre>
+<p class="note">看懂以后，关掉它，自己按四步重新走一遍。</p><div class="row"><button class="pri" data-close>关掉，我自己写</button></div></div>`);
+}
+function nextStep() {
+  const {p, r} = cur;
+  if (r.step === 3) { r.code3 = getCode(); }
+  r.step++;
+  const first = (r.max || 1) < r.step;
+  r.max = Math.max(r.max || 1, r.step);
+  if (r.step === 4 && first) { r.fin = false; r.s4 = "say"; r.chat[4] = []; r.hints[4] = 0; r.passed[4] = false; r.test = null; r.code = p.starter; }
+  cur.lastRes = null; cur.draft = "";
+  saveRec(p.id, true);
+  renderSteps(); renderPanel(); window.scrollTo({top:0});
+  if (r.step >= 3) PY.warm();
+}
+
+async function goNext(force) {
+  if (!cur) return;
+  const {p, r} = cur, st = r.step;
+  touch(p, r);
+  if (busy && aborter) { aborter.abort(); for (let i = 0; i < 50 && busy; i++) await new Promise(res => setTimeout(res, 100)); }
+  let passed = !!r.passed[st];
+  if (!passed && !force) {
+    if (st === 3) {
+      modal(`<div class="card">${catSVG("think", 56)}<h2 style="font-size:24px">测试还没全部通过</h2><p>建议先把代码调对再进入第 4 步。你也可以先往下走。</p>
+<div class="row"><button data-close>继续调试</button><button class="pri" id="goForce">仍然进入</button></div></div>`);
+      return;
+    }
+    if (!r.chat[st].some(m => m.r === "u")) { toast("先和老师聊聊这一步，再进入下一步"); return; }
+    const v = await judge();
+    if (!cur || cur.r !== r) return;
+    if (v.err) {
+      saveRec(p.id, true); renderPanel();
+      modal(`<div class="card">${catSVG("sad", 56)}<h2 style="font-size:24px">这次没检查成</h2><p>${esc(v.err)}</p>
+<div class="row"><button data-close>先不走</button><button id="goRetry">重新检查</button><button class="pri" id="goForce">仍然进入</button></div></div>`);
+      return;
+    }
+    r.chat[st].push({r:"a", t:(v.pass ? "检查通过！" : "检查结果：还差一点。") + (v.say ? "\n" + v.say : ""), tag:""});
+    if (v.pass) { r.passed[st] = true; passed = true; }
+    else {
+      saveRec(p.id, true); renderPanel();
+      modal(`<div class="card">${catSVG("think", 56)}<h2 style="font-size:24px">老师觉得还差一点</h2><p>${esc(v.say || "再补充一下思路吧。")}</p>
+${st === 4 ? `<p class="note">如果仍然进入，这次会算作“用了提示”，明天要再重写一次。</p>` : ""}
+<div class="row"><button class="pri" data-close>继续练习</button><button id="goForce">仍然进入</button></div></div>`);
+      return;
+    }
+  }
+  if (!passed) { r.skipped = Object.assign({}, r.skipped, {[st]: true}); if (st === 4) r.hints[4] = Math.max(r.hints[4] || 0, 1); }
+  if (st === 4) { r.s4 = "code"; r.code = p.starter; cur.lastRes = null; saveRec(p.id, true); renderPanel(); PY.warm(); return; }
+  nextStep();
+  checkAch();
+}
+
+const pyStat = st => st.stage === "ready" ? "Python 已就绪 · Tab 缩进 4 格" : st.stage === "download" ? `Python 下载中 ${Math.round(Math.min(st.got, st.total) / st.total * 100)}%` : st.stage === "init" ? "Python 启动中…" : st.stage === "error" ? "Python 未就绪（运行时会重试）" : "Tab 缩进 4 格";
+PY.on(st => { const e = $("#pyStat"); if (e) e.textContent = pyStat(st); });
+/* ---------- 计时 ---------- */
+let tickN = 0;
+function tick(render) {
+  if (!cur || view !== "prob") return;
+  const tmode = timerMode(cur.r);
+  if (!render && tmode !== "paused" && document.visibilityState === "visible" && document.hasFocus()) {
+    if (tmode === "first") cur.r.time = (cur.r.time || 0) + 1; else cur.r.stime = (cur.r.stime || 0) + 1;
+    bumpDay(1);
+    if (++tickN % 30 === 0) saveRec(cur.p.id);
+    if (tmode === "first" && cur.r.time === 1800) renderPanel();
+  }
+  if (busy) { const w = Math.round((Date.now() - busySince) / 1000), wt = $("#waitT"), wh = $("#waitHint");
+    if (wt) wt.textContent = `老师在想…已等 ${w} 秒`;
+    if (wh && w >= 20) wh.textContent = "等太久的话：先看看 Claude 有没有弹出“允许本页使用 Claude”的授权提示，点允许；或者点“停止”再发一次。"; }
+  const tm = $("#timer"); if (tm) { tm.textContent = timerLabel(cur.r); tm.classList.toggle("paused", tmode === "paused"); }
+}
+setInterval(() => tick(false), 1000);
+
+/* ---------- 事件 ---------- */
+function startHint(k) {
+  const {r} = cur, st = r.step;
+  r.hints[st] = Math.max(r.hints[st] || 0, k);
+  if (k === 3) r.flagged = true;
+  const txt = ($("#say").value || "").trim(); cur.draft = "";
+  ask(`学生请求第 ${k} 级提示。${txt ? "她说自己卡在：" + txt : "请针对她当前卡住的地方给这一级提示。"}`, {user: txt || "我卡住了", tag:`提示 ${"①②③"[k-1]}`});
+}
+document.addEventListener("click", e => {
+  const el = e.target.closest("button,[data-open]"); if (!el) { if (e.target.id === "modal") closeModal(); return; }
+  if (el.dataset.open) { const id = +el.dataset.open; location.hash = "#p-" + id; openProblem(id, el.dataset.kind || null); return; }
+  if (el.dataset.filter) { filter = el.dataset.filter; renderHome(); return; }
+  if (el.dataset.close != null) { closeModal(); return; }
+  if (el.dataset.go === "home") { closeModal(); location.hash = ""; return; }
+  if (el.dataset.hint) { startHint(+el.dataset.hint); return; }
+  if (el.dataset.step) { if (busy && aborter) aborter.abort(); cur.r.step = +el.dataset.step; cur.lastRes = null; saveRec(cur.p.id, true); renderSteps(); renderPanel(); return; }
+  if (el.dataset.debug != null) {
+    const res = cur.lastRes, x = res && res.results && res.results[+el.dataset.debug];
+    if (x) ask(`测试没通过，她请你用这个失败的例子带她找错：输入 ${x.input}；期望 ${x.expected}；${x.err ? "报错 " + x.err : "实际输出 " + x.got}。不要直接说错在哪，请她拿这个例子按自己的代码一步步追踪变量。`, {user:`测试 ${x.i + 1} 没过，帮我用这个例子找错`, tag:"找错"});
+    return;
+  }
+  switch (el.id) {
+    case "startBtn": {
+      const {p, r} = cur, st = r.step;
+      const a = st === 1 ? "学生点了“开始”。请用一两句话说明这一步要做什么，然后用【手推用的例子】提出第一个问题。" :
+        st === 2 ? "学生点了“开始”。请她用自己的话讲完整思路。" :
+        st === 3 ? "学生点了“开始”。请给出分块（必须用【分块】格式），然后请她在编辑器里写第 1 块。" :
+        "学生点了“开始”。请她独立复述完整思路，不要给任何提示。";
+      ask(a); break;
+    }
+    case "sendBtn": {
+      const v = ($("#say").value || "").trim(); if (!v) { $("#say").focus(); return; }
+      cur.draft = "";
+      const st = cur.r.step;
+      ask(st === 4 && cur.r.s4 === "say" ? "学生提交了复述：" + v : "学生说：" + v, {user:v});
+      break;
+    }
+    case "goNext": goNext(false); break;
+    case "goForce": closeModal(); goNext(true); break;
+    case "achMore": achAll = !achAll; renderAch(); break;
+    case "scRun": runScratch(); break;
+    case "scReset": PY.reset().catch(() => {}); cur.scOut = '<span class="m">变量已清空。</span>'; $("#scOut").innerHTML = cur.scOut; break;
+    case "scEx": { const ex = scratchExample(cur.p); if (scm) scm.setValue(ex); else if (scPlain) scPlain.value = ex; cur.r.scratch = ex; saveRec(cur.p.id); break; }
+    case "goRetry": closeModal(); goNext(false); break;
+    case "stopBtn": if (aborter) aborter.abort(); break;
+    case "blockBtn": ask(`学生提交了当前代码，请只检查第 ${cur.r.blk} 块。`, {user:`我写好第 ${cur.r.blk} 块了，帮我看看`, tag:"提交代码块"}); break;
+    case "nextBtn": nextStep(); break;
+    case "codeBtn": cur.r.s4 = "code"; cur.r.code = cur.p.starter; cur.lastRes = null; saveRec(cur.p.id, true); renderPanel(); PY.warm(); break;
+    case "runBtn": runTests(); break;
+    case "resetBtn": setCode(cur.p.starter); cur.r.code = cur.p.starter; saveRec(cur.p.id); break;
+    case "refBtn": showRef(false); break;
+    case "ref30": showRef(true); break;
+    case "refYes": showRef(true); break;
+    case "flagBtn": cur.r.flagged = !cur.r.flagged; saveRec(cur.p.id, true); renderProblem(); break;
+    case "reviewBtn": startReview(cur.p, cur.r, cur.r.status === "rewrite" ? "rewrite" : "review"); cur.lastRes = null; renderProblem(); break;
+    case "relearnBtn": case "giveUp": {
+      const {p, r} = cur;
+      if (r.mode === "review") { r.status = "rewrite"; r.due = addDays(today(), 1); r.flagged = true; r.log.push({d:today(), k:r.rk || "review", ok:false, sec:r.stime || 0, h:new Date().getHours(), at:Date.now(), gaveUp:true}); }
+      Object.assign(r, {relearn:!!r.firstDone, stime:0, fin:false, mode:"learn", step:1, passed:{}, hints:{1:0,2:0,3:0,4:0}, chat:{1:[],2:[],3:[],4:[]}, blocks:[], blk:1, s4:"say", code:p.starter, test:null});
+      if (r.status === "mastered") r.status = "learning";
+      cur.lastRes = null; saveRec(p.id, true); renderProblem();
+      toast("回到第 1 步，慢慢来喵");
+      break;
+    }
+  }
+});
+document.addEventListener("input", e => { if (e.target.id === "say" && cur) cur.draft = e.target.value; });
+document.addEventListener("toggle", e => { if (e.target.id === "scDet" && cur) { cur.scOpen = e.target.open; if (e.target.open) { if (scm) setTimeout(() => scm.refresh(), 0); PY.warm(); } } }, true);
+document.addEventListener("change", e => { if (e.target.id === "scInc" && cur) cur.scInc = e.target.checked; });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("#modal").hidden) closeModal();
+  if (e.target.id === "say" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#sendBtn").click(); }
+});
+$("#dailySel").addEventListener("change", e => { S.settings.daily = +e.target.value; saveSettings(); renderHome(); });
+addEventListener("claude:export", e => e.detail.setRows("#groups", P.map(p => ({"题号":p.id, "题目":p.t, "题型":p.cat, "难度":p.d, "状态":STATUS[rec(p.id).status], "错题":rec(p.id).flagged ? "是" : "", "力扣链接":"https://leetcode.cn/problems/" + p.slug + "/"}))));
+
+function route() {
+  if (!S.ready) return;
+  closeModal();
+  const m = location.hash.match(/^#p-(\d+)$/);
+  if (m && BY[+m[1]]) { if (!cur || cur.p.id !== +m[1] || view !== "prob") openProblem(+m[1], null); }
+  else {
+    flushSaves();
+    if (aborter) aborter.abort();
+    view = "home"; cur = null; busy = false;
+    $("#prob").hidden = true; $("#home").hidden = false; renderHome();
+  }
+}
+addEventListener("hashchange", route);
+addEventListener("pagehide", () => { flushSaves(); if (statsTimer) saveStats(true); });
+
+/* ---------- 启动 ---------- */
+let booted = false;
+async function boot(hot) {
+  if (booted) return;
+  booted = true;
+  try {
+    const res = await fetch("problems.json");
+    S.data = await res.json();
+  } catch (e) { $("#tasks").innerHTML = `<div class="empty">${catSVG("sad", 56)}<div>题库没有加载出来，刷新一下试试。</div></div>`; return; }
+  P = S.data.problems; CATS = S.data.cats; for (const p of P) BY[p.id] = p;
+  $("#heroBack").innerHTML = `<g transform="translate(14 146) scale(1.25)">${catG("normal", "black")}</g><g transform="translate(36 62) scale(.95)">${catG("think", "calico")}</g>`;
+  $("#heroFront").innerHTML = `<g transform="translate(318 222) scale(1)">${catG("sleep", "white")}</g><g transform="translate(96 14) scale(.72)">${catG("happy", "tabby")}</g>`;
+  $("#crew").innerHTML = KORDER.map((k, i) => `<figure>${catSVG(["happy","normal","sleep","think","happy"][i], 56, k)}<figcaption>${KINDS[k].name}老师</figcaption></figure>`).join("");
+  loadLocal();
+  if (hot && hot.draft) setTimeout(() => { if (cur) { cur.draft = hot.draft; const s = $("#say"); if (s) s.value = hot.draft; } }, 0);
+  renderNote();
+  $("#tasks").innerHTML = `<div class="empty">${catSVG("sleep", 56, "white")}<div>正在读取你的进度…</div></div>`;
+  const storeDone = initStore().catch(() => {});
+  await Promise.race([storeDone, new Promise(r => setTimeout(r, 8000))]);
+  S.ready = true;
+  setTimeout(() => { checkAch(true); achBooted = true; }, 1500);
+  for (const p of P) { const r = S.recs["p" + p.id]; if (r && isPhantom(r)) { r.status = "new"; r.started = null; saveRec(p.id, true); } }
+  route();
+  renderNote();
+  window.claude?.hot?.snapshot?.(() => ({draft: cur ? cur.draft || "" : ""}));
+}
+const h = window.claude?.hot;
+h && h.ready ? h.ready(boot) : boot(h?.data ?? {});
+}
+</script>
+</body>
+</html>
