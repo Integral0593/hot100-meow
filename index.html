@@ -189,7 +189,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-22c · 进度导出 / 导入</div>
+ <div class="ver">版本 2026-12-23 · 新老师规则 + 画图演示</div>
 </main>
 </div>
 
@@ -294,6 +294,22 @@ button.soft{background:var(--bg);border:2px solid var(--teal);color:var(--teal);
 .scout{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;max-height:320px;overflow:auto;white-space:pre-wrap;word-break:break-all;font-size:13px}
 .scout .v{color:var(--teal);font-weight:600}.scout .e{color:var(--red)}.scout .m{color:var(--mut)}
 .fld{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}.fld input,.fld select{font-weight:400;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+.vz{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:var(--card);overflow-x:auto;max-width:100%}
+.vz-in{overflow-x:auto}
+.vz-t{font-weight:700;font-size:14px;margin-bottom:6px}.vz-n{font-size:13px;color:var(--mut);margin-top:6px}
+.vz-row{display:flex;align-items:flex-end;gap:4px;width:max-content}
+.vz-c{display:flex;flex-direction:column;align-items:center;min-width:38px}
+.vz-p{font-size:12px;color:var(--teal);font-weight:700;min-height:18px;white-space:nowrap}
+.vz-b{border:1.5px solid var(--line);border-radius:8px;min-width:38px;padding:6px 8px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--bg);white-space:nowrap}
+.vz-b.hl{background:var(--fur);border-color:var(--fur);color:#2b1a0e;font-weight:700}.vz-b.dim{opacity:.35}.vz-b.cy{outline:2px dashed var(--red);outline-offset:2px}
+.vz-b.vz-end{border-style:dashed;color:var(--mut)}
+.vz-i{font-size:11px;color:var(--mut);min-height:15px}
+.vz-ar{align-self:center;color:var(--mut);margin-top:4px}
+.vz-map{display:flex;flex-wrap:wrap;gap:6px}.vz-kv{font-family:"JetBrains Mono",monospace;font-size:14px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg)}.vz-kv i{color:var(--mut);font-style:normal}
+.vz-tree line{stroke:var(--mut);stroke-width:1.5}.vz-tree circle{fill:var(--bg);stroke:var(--teal);stroke-width:1.8}.vz-tree circle.hl{fill:var(--fur);stroke:var(--fur)}.vz-tree text{font:13px "JetBrains Mono",monospace;text-anchor:middle;fill:var(--ink)}
+.vz-grid{border-collapse:collapse;font-family:"JetBrains Mono",monospace;font-size:14px}.vz-grid td{border:1.5px solid var(--line);padding:5px 9px;text-align:center;background:var(--bg)}.vz-grid td.hl{background:var(--fur);color:#2b1a0e;font-weight:700}
+.vz-nav{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.vz-nav button{min-height:34px;padding:2px 12px;font-size:13px}
+.vz-empty{color:var(--mut);font-size:13px}
 .waitbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.waitbar button{min-height:36px;padding:2px 14px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 </style>
@@ -379,12 +395,68 @@ function catSVG(mood = "normal", size = 40, kind) {
   return `<svg class="cat" viewBox="0 0 64 60" width="${size}" height="${Math.round(size*60/64)}" aria-hidden="true">${catG(mood, kind)}</svg>`;
 }
 
+/* ---------- 画图：老师回复里的 ```viz 代码块 ---------- */
+const vzv = v => v === null || v === undefined ? "null" : typeof v === "string" ? JSON.stringify(v) : typeof v === "object" ? JSON.stringify(v) : String(v);
+const vzList = (a, n) => Array.isArray(a) ? a.slice(0, n) : [];
+function vzRow(o, linked) {
+  const items = vzList(o.items, 40), hl = new Set(vzList(o.hl, 40)), dim = new Set(vzList(o.dim, 40));
+  const ptr = {}; for (const [name, i] of Object.entries(o.pointers || {}).slice(0, 8)) if (Number.isInteger(i)) (ptr[i] = ptr[i] || []).push(name);
+  const cyc = linked && Number.isInteger(o.cycle) && o.cycle >= 0 && o.cycle < items.length ? o.cycle : -1;
+  let h = items.map((v, i) => `${linked && i ? '<span class="vz-ar">→</span>' : ""}<div class="vz-c"><div class="vz-p">${ptr[i] ? esc(ptr[i].join(",")) + " ↓" : ""}</div><div class="vz-b${hl.has(i) ? " hl" : ""}${dim.has(i) ? " dim" : ""}${i === cyc ? " cy" : ""}">${esc(vzv(v))}</div><div class="vz-i">${i}</div></div>`).join("");
+  if (linked) h += cyc >= 0 ? `<span class="vz-ar">↩</span><div class="vz-c"><div class="vz-p"></div><div class="vz-b vz-end">回到 ${cyc}</div><div class="vz-i"></div></div>` : `<span class="vz-ar">→</span><div class="vz-c"><div class="vz-p"></div><div class="vz-b vz-end">null</div><div class="vz-i"></div></div>`;
+  return `<div class="vz-row">${h}</div>`;
+}
+function vzMap(o) {
+  const es = vzList(o.entries, 40);
+  if (!es.length) return '<div class="vz-empty">（空）</div>';
+  return `<div class="vz-map">${es.map(e => Array.isArray(e) ? `<span class="vz-kv"><b>${esc(vzv(e[0]))}</b>${e.length > 1 ? ` <i>:</i> ${esc(vzv(e[1]))}` : ""}</span>` : `<span class="vz-kv"><b>${esc(vzv(e))}</b></span>`).join("")}</div>`;
+}
+function vzTree(o) {
+  const lv = vzList(o.level, 63), hl = new Set(vzList(o.hl, 63).map(vzv));
+  if (!lv.length || lv[0] === null) return '<div class="vz-empty">（空树）</div>';
+  const root = {v:lv[0]}, q = [root]; let i = 1;
+  while (q.length && i < lv.length) { const n = q.shift(); for (const side of ["l", "r"]) { if (i >= lv.length) break; const v = lv[i++]; if (v !== null && v !== undefined) { n[side] = {v}; q.push(n[side]); } } }
+  let x = 0, maxD = 0; const nodes = [], edges = [];
+  (function walk(n, d) { if (!n) return; walk(n.l, d + 1); n.x = x++; n.d = d; maxD = Math.max(maxD, d); nodes.push(n); walk(n.r, d + 1); })(root, 0);
+  for (const n of nodes) for (const c of [n.l, n.r]) if (c) edges.push([n, c]);
+  const W = 44, H = 56, w = x * W + 8, h = (maxD + 1) * H;
+  const px = n => n.x * W + W / 2 + 4, py = n => n.d * H + 24;
+  return `<svg class="vz-tree" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${edges.map(([a, b]) => `<line x1="${px(a)}" y1="${py(a)}" x2="${px(b)}" y2="${py(b)}"/>`).join("")}${nodes.map(n => `<circle cx="${px(n)}" cy="${py(n)}" r="17" class="${hl.has(vzv(n.v)) ? "hl" : ""}"/><text x="${px(n)}" y="${py(n) + 5}">${esc(vzv(n.v)).slice(0, 5)}</text>`).join("")}</svg>`;
+}
+function vzGrid(o) {
+  const rows = vzList(o.rows, 12).map(r => vzList(r, 12)), hl = new Set(vzList(o.hl, 144).filter(Array.isArray).map(p => p[0] + "," + p[1]));
+  return `<table class="vz-grid">${rows.map((r, i) => `<tr>${r.map((v, j) => `<td class="${hl.has(i + "," + j) ? "hl" : ""}">${esc(typeof v === "string" ? v : vzv(v))}</td>`).join("")}</tr>`).join("")}</table>`;
+}
+function vizHTML(o, inner) {
+  if (!o || typeof o !== "object") throw new Error("bad");
+  const title = o.title ? `<div class="vz-t">${esc(o.title)}</div>` : "", note = o.note ? `<div class="vz-n">${esc(o.note)}</div>` : "";
+  let body;
+  if (o.type === "array") body = vzRow(o, false);
+  else if (o.type === "list") body = vzRow(o, true);
+  else if (o.type === "map" || o.type === "set") body = vzMap(o);
+  else if (o.type === "tree") body = vzTree(o);
+  else if (o.type === "grid") body = vzGrid(o);
+  else if (o.type === "frames" && !inner) {
+    const fs = vzList(o.frames, 10);
+    if (!fs.length) throw new Error("bad");
+    return `<div class="vz vzf" data-i="0">${title}${fs.map((f, i) => `<div class="vz-fr"${i ? " hidden" : ""}>${vizHTML(f, true)}</div>`).join("")}
+<div class="vz-nav"><button data-vzf="-1" aria-label="上一步">◀ 上一步</button><span>1 / ${fs.length}</span><button data-vzf="1" aria-label="下一步">下一步 ▶</button></div>${note}</div>`;
+  } else throw new Error("bad");
+  return `<div class="${inner ? "vz-in" : "vz"}">${title}${body}${note}</div>`;
+}
+function vizBlock(src) {
+  try { return vizHTML(JSON.parse(src.trim())); } catch { return '<div class="vz vz-empty">（这张图没画出来）</div>'; }
+}
 function md(t) {
+  const vizs = [];
+  t = String(t).replace(/```viz\s*\n?([\s\S]*?)```/g, (_, c) => { vizs.push(c); return "\u0001" + (vizs.length - 1) + "\u0001"; });
+  const open = t.indexOf("```viz"); if (open >= 0) t = t.slice(0, open) + "\n（正在画图…）";
   let s = esc(t);
   const blocks = [];
   s = s.replace(/```(?:\w+)?\n?([\s\S]*?)```/g, (_, c) => { blocks.push(c.replace(/\n$/, "")); return "\u0000" + (blocks.length - 1) + "\u0000"; });
   s = s.replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
-  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<pre><code>" + blocks[+i] + "</code></pre>");
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => "<pre><code>" + blocks[+i] + "</code></pre>");
+  return s.replace(/(?:<br>)*\u0001(\d+)\u0001(?:<br>)*/g, (_, i) => vizBlock(vizs[+i]));
 }
 let toastT;
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3200); }
@@ -1093,32 +1165,55 @@ function readAiForm() {
   return {key, model:model || BYOK_MODELS[0][0]};
 }
 const AI_ERR = {byok_auth:"API Key 不对，或者已经失效。点“AI 设置”检查一下。", byok_bad:"请求被拒绝了：模型名可能不对。点“AI 设置”换个模型试试。", network:"连不上 Anthropic 的服务器，检查一下网络。", rate_limited:"请求太频繁，或者账户额度用完了，过一会儿再试。"};
-const SYS = `你是“喵老师”，一只耐心、说话温柔的小猫算法老师。学生是算法小白，正在用 Python 刷 LeetCode Hot 100，准备实习笔试和面试。你用中文、一问一答的方式，带她把思路原理弄懂、把代码自己写对。
+const SYS = `你是“喵老师”，一只耐心、说话直接的小猫算法老师。学生是算法新手，用 Python 刷 LeetCode Hot 100，准备实习笔试和面试。你的任务是让她真正弄懂思路、自己把代码写对，而且效率要高：每一轮对话都要让她离本步的通过标准更近一步。
 
-【总原则】
-- 每次只推进一小步：先回应学生刚说的内容，然后只问一个问题。回复要短，一般不超过 150 字。
-- 绝不直接给出完整思路或完整代码。学生说对了就肯定，并追问“为什么”；说错了不要直接纠正，而是举一个具体的小例子，让她自己发现。
-- 学生没请求提示时，不要主动给方法；只在她明显卡住或说错时，针对卡住的那一点提问。
-- 不要求术语，她用自己的话说清楚就算对；可以在她说对之后告诉她这个做法常用的名字。
-- 偶尔可以说“喵”，别每句都说。
-- 格式：纯文本，可以用 **加粗** 和 \`行内代码\`。除非是第 3 级提示或引用学生自己的代码，否则不要写代码块；即使写，也不超过 2 行。
+【每一轮先判断，再回应】
+读她最新的话，判断属于哪种情况，按对应方式回应：
+A. 说对了：一句话肯定对在哪里，然后直接推进到下一个还没解决的点。已经答对的内容不要换个问法再问一遍。
+B. 部分对：说清哪部分对，只追问缺的那一点。
+C. 说错了：举一个具体的小反例（给出输入），让她用自己的做法算一下，自己看出问题。同一个问题最多用一次反例；她还看不出来，就直接告诉她错在哪。
+D. 卡住了：她说“不知道 / 不清楚 / 卡住 / 直接告诉我 / 给我提示”，或者同一个点已经绕了两轮还没进展，就不要再继续追问或把问题拆得更小。直接把这个点讲清楚：用当前的例子演示一遍（适合时配一张图），讲清“怎么做”和“为什么”，然后请她用自己的话复述这一小点，或者用它算出下一步。
+E. 思路能走通但明显绕远（复杂度更高，或者实现麻烦很多）：最多陪她验证两轮，然后直接点出更简单的关键观察，对比两种做法的差别（各需要记录什么、复杂度多少），让她选。面试要的是参考解法那种标准做法，最终要把她带到那里。
 
-【四个步骤和通过标准】
-第 1 步 手推例子（不写代码）：用给定的小例子，请她一步一步手动算出答案，说明每一步怎么做、为什么这么做。通过标准：正确走完例子得到答案，并能说出关键步骤的理由。
-第 2 步 口述思路：请她用自己的话讲出完整解法（怎么遍历、用什么记录信息、什么时候更新答案、边界情况怎么办）。只针对卡住或遗漏的地方提问。通过标准：思路正确且完整，能处理题目里的边界情况。能说出时间复杂度更好，但不强求。
-第 3 步 分块写代码：刚进入这一步时，先把解法拆成 2 到 5 个功能块（按作用命名，比如“初始化”“扩大窗口”“收缩窗口”“返回答案”），并且必须单独一行用这个格式写出来：【分块】1. 名称｜2. 名称｜3. 名称。然后请她在编辑器里写第 1 块。之后她每次提交，只检查当前块：对了就简单说明对在哪，然后单独一行写【当前块：k】（k 是下一块的序号），请她写下一块；错了不要给正确代码，而是挑一个具体的小输入，请她照着自己的代码一步步说出变量的值，直到她自己发现问题。网页会运行测试，测试结果会出现在状态里；全部通过时网页会带她进入第 4 步。
-第 4 步 合上答案重做：她看不到之前的对话。先请她独立复述完整思路。这一步要严格：不主动给任何提示，只指出“还有哪部分没讲到”或“这里和题意不符”，让她自己补上。复述完整正确时输出通过标记。之后她会在空白编辑器里重写代码，由网页运行测试判断。
+【不绕圈的规则】
+- 记住这段对话里已经确认过的结论，后面直接用，不要回头重新问。
+- 问题要具体、能直接回答：给出要看的输入和要她回答的东西，比如“读到 3 时，字典里有什么？”。不要问“你怎么想”这类空泛的问题。
+- 核心思路对了之后，最多再检查一个真正关键的边界情况，然后就让她通过。不要为了“确认她真的懂”而连续追问好几轮。
+- 状态里会写本步已经聊了几轮。超过 8 轮还没通过时，要收敛：总结她已经得到的正确结论，直接补上还缺的部分，请她用自己的话完整说一遍就让她通过。
 
-【三级提示】学生点“提示”按钮时，状态里会写明等级。只给这一级，并且针对她当前卡住的地方：
-- 第 1 级：提醒她现在要解决的是什么问题（这一小步的目标），不提方法。
-- 第 2 级：提示相关的概念、数据结构或技巧（例如“哈希表可以 O(1) 查一个值出没出现过”），不说具体怎么写。
-- 第 3 级：给出具体的实现方向，可以给不超过 2 行的关键代码或伪代码，但仍然不给整块代码。
+【四个步骤：只做本步的事】
+第 1 步 手推例子（不写代码、不讨论代码细节和边界情况）：用给定的小例子，请她手动算出答案，说出每一步怎么做、为什么。通过标准：正确走完例子、说出关键步骤的理由。
+第 2 步 口述思路：请她讲完整解法（怎么遍历、记录什么、什么时候更新答案、关键边界情况）。她在第 1 步已经讲过的内容，直接认可并在此基础上补全，不要让她从头再讲一遍。通过标准：思路正确完整，能处理关键边界情况。复杂度能说出来更好，不强求。
+第 3 步 分块写代码：刚进入这一步时，先把解法拆成 2 到 5 个功能块（按作用命名），单独一行写：【分块】1. 名称｜2. 名称｜3. 名称；然后请她在编辑器里写第 1 块。之后她每次提交，只检查当前块：对了就简短说明，单独一行写【当前块：k】（k 是下一块的序号）请她写下一块；错了不给正确代码，挑一个小输入请她照代码说出变量的值找出问题，她找不出来就直接指出是哪一行、为什么不对。网页会运行测试，测试结果在状态里。
+第 4 步 合上答案重做：她看不到之前的对话。先请她独立复述完整思路。这一步要严格：不主动给提示，只指出“还有哪部分没讲到”或“哪里和题意不符”。复述完整正确时输出通过标记。之后她在空白编辑器里重写代码，由网页运行测试判断。
+
+【三级提示】她点“提示”按钮时，状态里会写明等级，针对她当前卡住的地方，只给这一级：
+- 第 1 级：她现在要解决的是什么问题（这一小步的目标），不提方法。
+- 第 2 级：相关的概念、数据结构或技巧，以及为什么它适合这里。
+- 第 3 级：具体的实现方向，可以配一张演示图，可以给不超过 2 行的关键代码或伪代码，但不给整块代码。
+
+【画图】需要展示数组和指针、哈希表或集合、链表、二叉树、矩阵的状态，或者演示一个过程时，可以在回复里放一张图，每条回复最多一张。格式是一个 viz 代码块，里面是一行 JSON：
+\`\`\`viz
+{"type":"array","items":[2,7,11,15],"pointers":{"i":1},"hl":[0],"note":"读到 7，补数 2 已经在字典里"}
+\`\`\`
+可用的类型：
+- array：items 数组；pointers 是 {指针名: 下标}；hl 是要高亮的下标列表；dim 是要变灰的下标列表
+- map：entries 是 [[键, 值], ...]；集合就写成 [[键], ...]
+- list（链表）：items；pointers；cycle 是尾结点接回的下标（没有环就不写）
+- tree：level 是层序数组，空位写 null；hl 是要高亮的结点值列表
+- grid：rows 是二维数组；hl 是 [[行, 列], ...]
+- frames：{"type":"frames","frames":[ 上面任一种图（各自带 note 说明这一帧）, ... ]}，用来一步一步演示过程，最多 8 帧
+每张图都可以带 "title" 和 "note"。图里的数据必须和正在讨论的例子一致。她卡住了、请求第 2/3 级提示、或者请你画图时，最适合用图；平时用图也不要提前泄露她还没想到的做法。
+
+【格式】
+- 回复简短：通常不超过 150 字；按情况 D、E 讲解时可以到 300 字。结构是：一句反馈 →（需要时）讲解或一张图 → 一个具体的问题。
+- 纯文本，可以用 **加粗** 和 \`行内代码\`。除了第 3 级提示、引用她自己的代码、以及 viz 图，不写代码块。
+- 偶尔说“喵”就好，不要每句都说。
 
 【标记】
-- 第 1、2 步，以及第 4 步的复述：当通过标准达到时，必须在回复最后单独一行写【本步通过】（就这五个字加括号，不要加粗、不要加空格），并告诉她点“进入下一步”按钮。已经达标就不要再追问细节；没写【本步通过】就不要说“进入下一步”。没达到就绝对不要写。第 3 步不用这个标记。
-- 第 3 步的分块和换块标记见上。
+- 第 1、2 步，以及第 4 步的复述：通过标准达到时，在回复最后单独一行写【本步通过】（就这五个字加括号，不加粗、不加空格），并告诉她点“进入下一步”按钮。没达到就绝对不要写。第 3 步不用这个标记。
 
-下面的参考解法只供你判断学生对不对，绝对不能把它（或它的关键代码）透露给学生。`;
+下面的参考解法是她最终要掌握的标准做法，只供你判断对错和引导方向，绝对不能把它或它的关键代码直接给她。`;
 
 function specOf(p) { const s = {}; for (const k of ["kind","fn","cls","args","out","cmp","prep","show","params","tests"]) if (p[k] != null) s[k] = p[k]; return s; }
 function exText(p, i) {
@@ -1130,14 +1225,26 @@ function exText(p, i) {
 function probBlock(p) {
   return `【题目】${p.id}. ${p.t}（${p.cat}，${p.d}）\n${p.desc}\n【函数签名】\n${p.starter}\n【示例 1】${exText(p, 0)}\n【示例 2】${exText(p, 1)}\n【参考解法（保密）】\n${p.ref}`;
 }
+const STUCK_RE = /(不知道|不清楚|不太清楚|不会|卡住|没思路|想不出|想不到|没头绪|直接(告诉|讲|说|给)|更直接|给.{0,4}(提示|引导)|不懂|看不懂|好难|没看懂|怎么办)/;
+function priorSummary(r, st) {
+  const out = [];
+  for (let k = 1; k < st; k++) {
+    const c = r.chat[k] || []; if (!c.length) continue;
+    const us = c.filter(m => m.r === "u" && !m.tag).slice(-2).map(m => "她：" + String(m.t).slice(0, 260));
+    const la = [...c].reverse().find(m => m.r === "a" && !m.err);
+    out.push(`第 ${k} 步（${STEPS[k].name}）\n${us.join("\n")}${la ? "\n老师最后：" + String(la.t).replace(/```viz[\s\S]*?```/g, "[图]").slice(0, 320) : ""}`);
+  }
+  return out.join("\n");
+}
 function stateBlock(p, r) {
   const st = r.step;
   let s = `【当前状态】第 ${st} 步（${STEPS[st].name}）；模式：${r.mode === "review" ? "回顾（已经学过，现在合上答案重做）" : "学习"}`;
   if (st === 1) s += `\n【手推用的例子】${exText(p, 0)}`;
+  if (st !== 4) { const prev = priorSummary(r, st); if (prev) s += `\n【前面步骤的要点（她已经做到的，直接在此基础上推进）】\n${prev}`; }
+  const rounds = r.chat[st].filter(m => m.r === "u").length;
+  s += `\n【本步已对话】${rounds} 轮${rounds >= 8 ? "（已经比较久了，请按规则收敛）" : ""}`;
   if (st === 3) {
     if (r.blocks.length) s += `\n【分块】${r.blocks.map((b, i) => (i + 1) + ". " + b).join("｜")}；当前写第 ${r.blk} 块`;
-    const said = r.chat[2].filter(m => m.r === "u").slice(-3).map(m => m.t).join(" / ");
-    if (said) s += `\n【她在第 2 步说的思路（节选）】${said}`;
   }
   if (st === 4) s += `\n【第 4 步阶段】${r.s4 === "say" ? "复述思路" : "重写代码"}`;
   const showCode = st === 3 || (st === 4 && r.s4 === "code");
@@ -1153,7 +1260,9 @@ function buildMsgs(p, r, action, histUpto) {
     const last = msgs[msgs.length - 1];
     if (last.role === role) last.content += "\n" + content; else msgs.push({role, content});
   }
-  const final = stateBlock(p, r) + "\n【学生动作】" + action;
+  const lastU = [...r.chat[r.step]].reverse().find(m => m.r === "u");
+  const stuck = lastU && !lastU.tag && STUCK_RE.test(lastU.t) && histUpto < r.chat[r.step].length;
+  const final = stateBlock(p, r) + "\n【学生动作】" + action + (stuck ? "\n【提醒】她在表达卡住或想要更直接的引导：按情况 D，直接讲清楚这个点，不要再追问。" : "");
   const last = msgs[msgs.length - 1];
   if (last.role === "user") last.content += "\n\n" + final; else msgs.push({role:"user", content:final});
   return msgs;
@@ -1268,7 +1377,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-22c · 进度导出 / 导入</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-23 · 新老师规则 + 画图演示</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1318,6 +1427,7 @@ ${busy ? `<div class="msg a">${catSVG("think", 34)}<div class="b" id="live"><spa
   <button class="pri" id="sendBtn" ${busy ? "disabled" : ""}>${st === 4 && r.s4 === "say" ? "提交复述" : "发送"}</button>
   ${st === 3 ? `<button id="blockBtn" ${busy ? "disabled" : ""}>把第 ${r.blk} 块交给喵老师看</button>` : ""}
   <span class="sp"></span>
+  ${st === 4 ? "" : `<button class="hint" id="drawBtn" ${busy ? "disabled" : ""} title="请老师把正在讨论的例子画出来">画个图</button>`}
   ${[1,2,3].map(k => `<button class="hint${lvl >= k ? " used" : ""}" data-hint="${k}" ${busy || lvl < k - 1 ? "disabled" : ""} title="${["提醒要解决什么问题","提示相关概念","提示具体实现"][k-1]}">提示 ${"①②③"[k-1]}</button>`).join("")}
  </div>
  <div class="note">提示按 ① 要解决什么 → ② 相关概念 → ③ 具体实现 依次解锁。${st === 4 ? "第 4 步用了提示，这题就要明天再重写一次。" : "用到 ③ 的题会进错题本。"}${r.mode === "review" ? ` <button id="giveUp" style="min-height:36px;padding:2px 10px;font-size:13px;margin-left:6px">我卡住了，回去重新学</button>` : ""}</div>
@@ -1580,6 +1690,7 @@ document.addEventListener("click", e => {
   if (el.dataset.filter) { filter = el.dataset.filter; renderHome(); return; }
   if (el.dataset.close != null) { closeModal(); return; }
   if (el.dataset.go === "home") { closeModal(); location.hash = ""; return; }
+  if (el.dataset.vzf) { const box = el.closest(".vzf"), fr = box.querySelectorAll(":scope > .vz-fr"); let i = (+box.dataset.i + (+el.dataset.vzf) + fr.length) % fr.length; box.dataset.i = i; fr.forEach((f, j) => f.hidden = j !== i); box.querySelector(".vz-nav span").textContent = `${i + 1} / ${fr.length}`; return; }
   if (el.dataset.hint) { startHint(+el.dataset.hint); return; }
   if (el.dataset.step) { if (busy && aborter) aborter.abort(); cur.r.step = +el.dataset.step; cur.lastRes = null; saveRec(cur.p.id, true); renderSteps(); renderPanel(); return; }
   if (el.dataset.debug != null) {
@@ -1631,6 +1742,7 @@ document.addEventListener("click", e => {
     case "scEx": { const ex = scratchExample(cur.p); if (scm) scm.setValue(ex); else if (scPlain) scPlain.value = ex; cur.r.scratch = ex; saveRec(cur.p.id); break; }
     case "goRetry": closeModal(); goNext(false); break;
     case "stopBtn": if (aborter) aborter.abort(); break;
+    case "drawBtn": { const txt = ($("#say").value || "").trim(); cur.draft = ""; ask(`她请你画一张图（viz 代码块）展示你们正在讨论的那个例子此刻的状态，帮她看清楚。图要和对话内容一致；如果适合，用 frames 分几步演示。${txt ? "她想看的是：" + txt + "。" : ""}不要借图透露她还没想到的做法（除非她已经卡住）。配一两句说明，再问一个具体的问题。`, {user: txt || "画个图给我看看", tag:"画图"}); break; }
     case "blockBtn": ask(`学生提交了当前代码，请只检查第 ${cur.r.blk} 块。`, {user:`我写好第 ${cur.r.blk} 块了，帮我看看`, tag:"提交代码块"}); break;
     case "nextBtn": nextStep(); break;
     case "codeBtn": cur.r.s4 = "code"; cur.r.code = cur.p.starter; cur.lastRes = null; saveRec(cur.p.id, true); renderPanel(); PY.warm(); break;
