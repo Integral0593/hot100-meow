@@ -189,7 +189,7 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-23 · 新老师规则 + 画图演示</div>
+ <div class="ver">版本 2026-12-26 · 老师更简洁 + 成就调整</div>
 </main>
 </div>
 
@@ -597,12 +597,16 @@ function renderNote() {
 
 
 /* ---------- 统计数据（每天学习时长、计数、成就解锁时间） ---------- */
-S.stats = {days:{}, runs:0, scr:0, firstTry:0, peek:0, ach:{}};
+S.stats = {days:{}, runs:0, scr:0, firstTry:0, firstTry4:0, peek:0, ach:{}, achv:1};
+const ACHV = 2, ACH_REVISED = new Set(["flash", "grit", "nohint", "combo5", "oneshot", "oneshot10"]);
 function mergeStats(a, b) {
   const o = JSON.parse(JSON.stringify(a));
   for (const [d, v] of Object.entries(b.days || {})) o.days[d] = Math.max(o.days[d] || 0, v || 0);
-  for (const k of ["runs", "scr", "firstTry", "peek"]) o[k] = Math.max(o[k] || 0, b[k] || 0);
-  for (const [id, d] of Object.entries(b.ach || {})) if (!o.ach[id] || d < o.ach[id]) o.ach[id] = d;
+  for (const k of ["runs", "scr", "firstTry", "firstTry4", "peek"]) o[k] = Math.max(o[k] || 0, b[k] || 0);
+  const v = Math.max(a.achv || 1, b.achv || 1);
+  if ((a.achv || 1) < v) for (const id of ACH_REVISED) delete o.ach[id];
+  for (const [id, d] of Object.entries(b.ach || {})) { if ((b.achv || 1) < v && ACH_REVISED.has(id)) continue; if (!o.ach[id] || d < o.ach[id]) o.ach[id] = d; }
+  o.achv = v;
   return o;
 }
 let statsTimer = null;
@@ -646,7 +650,9 @@ function statCtx(upTo) {
   const isM = x => mset.has(x.p.id);
   const byCat = CATS.map(c => { const ps = recs.filter(x => x.p.cat === c); return {c, n:ps.length, m:ps.filter(isM).length}; });
   const perDay = {}; for (const l of logs) if (l.k === "learn") perDay[l.d] = (perDay[l.d] || 0) + 1;
-  let run = 0, bestRun = 0; for (const l of logs.filter(l => l.k === "learn")) { run = l.ok ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+  const noHint = l => { if (l.nh != null) return l.nh; const r = rec(l.p.id); return !!l.ok && [1, 2, 3].every(k => !(r.hints[k] > 0)); };
+  let run = 0, bestRun = 0; for (const l of logs.filter(l => l.k === "learn")) { run = noHint(l) ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
+  const perDayAll = {}; for (const l of logs) if (l.ok) perDayAll[l.d] = (perDayAll[l.d] || 0) + 1;
   const days = dayMap(upTo);
   const active = new Set(Object.entries(days).filter(([, v]) => v >= 60).map(([d]) => d));
   for (const l of logs) active.add(l.d);
@@ -658,8 +664,8 @@ function statCtx(upTo) {
   const totalSec = Object.values(days).reduce((a, v) => a + v, 0);
   const learnAll = logs.filter(l => l.k === "learn");
   return {t, recs, logs, learnOk, days, mastered:mset.size, learned:upTo ? new Set(logs.map(l => l.p.id)).size : recs.filter(x => x.r.status !== "new").length, byCat, catsDone:byCat.filter(x => x.m === x.n).length,
-    hardM:recs.filter(x => isM(x) && x.p.d === "困难").length, fastMH:learnOk.some(l => l.p.d !== "简单" && l.sec > 0 && l.sec <= 600),
-    grit:learnOk.some(l => (l.sec || 0) >= 2700), night:logs.some(l => l.h != null && l.h < 5), early:logs.some(l => l.h != null && l.h >= 5 && l.h < 8),
+    hardM:recs.filter(x => isM(x) && x.p.d === "困难").length, fastMH:logs.some(l => l.ok && l.k !== "learn" && l.k !== "relearn" && l.p.d !== "简单" && l.sec > 0 && l.sec <= 600),
+    grit:learnOk.some(l => (l.sec || 0) >= 5400), maxDayAll:Math.max(0, ...Object.values(perDayAll)), night:logs.some(l => l.h != null && l.h < 5), early:logs.some(l => l.h != null && l.h >= 5 && l.h < 8),
     maxDay:Math.max(0, ...Object.values(perDay)), bestRun, streak, longest, activeDays:active,
     rewrites:logs.filter(l => l.k === "rewrite" && l.ok).length, reviews:logs.filter(l => l.k === "review" && l.ok).length, redos:logs.filter(l => l.k === "redo" && l.ok).length,
     totalSec, firstDoneN:learnAll.length, indepRate:learnAll.length ? learnOk.length / learnAll.length : 0,
@@ -683,19 +689,19 @@ const ACH = [
   {id:"slam", n:"大满贯", d:"17 个题型全部掌握。", t:T4, k:"calico", c:x => x.catsDone >= CATS.length, g:x => [x.catsDone, CATS.length]},
   {id:"hard1", n:"硬骨头啃下来了", d:"掌握第一道困难题。", t:T2, k:"black", c:x => x.hardM >= 1},
   {id:"hard5", n:"困难户", d:"掌握 5 道困难题。", t:T3, k:"black", c:x => x.hardM >= 5, g:x => [x.hardM, 5]},
-  {id:"flash", n:"闪电猫爪", d:"首刷 10 分钟内独立掌握一道中等或困难题。", t:T3, k:"orange", c:x => x.fastMH},
-  {id:"grit", n:"猫生漫长", d:"首刷超过 45 分钟，没看答案，最后独立完成。", t:T2, k:"tabby", c:x => x.grit},
-  {id:"nohint", n:"不看攻略通关", d:"连续 5 道新题都是零提示独立完成。", t:T3, k:"white", c:x => x.bestRun >= 5, g:x => [Math.min(x.bestRun, 5), 5]},
+  {id:"flash", n:"闪电猫爪", d:"回顾或二刷时，10 分钟内合上答案独立重写对一道中等或困难题。", t:T3, k:"orange", c:x => x.fastMH},
+  {id:"grit", n:"猫生漫长", d:"一道题首刷超过 90 分钟，没看答案，最后独立完成。", t:T2, k:"tabby", c:x => x.grit},
+  {id:"nohint", n:"不看攻略通关", d:"连续 5 道新题，从第 1 步到第 4 步一次提示都没用，独立完成。", t:T3, k:"white", c:x => x.bestRun >= 5, g:x => [Math.min(x.bestRun, 5), 5]},
   {id:"combo3", n:"三连击", d:"一天之内完成 3 道新题。", t:T1, k:"calico", c:x => x.maxDay >= 3, g:x => [Math.min(x.maxDay, 3), 3]},
-  {id:"combo5", n:"五杀", d:"一天之内完成 5 道新题。", t:T2, k:"calico", c:x => x.maxDay >= 5, g:x => [Math.min(x.maxDay, 5), 5]},
+  {id:"combo5", n:"五杀", d:"一天之内独立完成 5 道题（新题和复习都算）。", t:T2, k:"calico", c:x => x.maxDayAll >= 5, g:x => [Math.min(x.maxDayAll, 5), 5]},
   {id:"streak3", n:"日更猫", d:"连续 3 天都在刷题。", t:T1, k:"white", c:x => x.longest >= 3, g:x => [Math.min(x.longest, 3), 3]},
   {id:"streak7", n:"一周不断更", d:"连续 7 天都在刷题。", t:T2, k:"white", c:x => x.longest >= 7, g:x => [Math.min(x.longest, 7), 7]},
   {id:"streak30", n:"猫生如戏，全靠坚持", d:"连续 30 天都在刷题。", t:T3, k:"white", c:x => x.longest >= 30, g:x => [Math.min(x.longest, 30), 30]},
   {id:"fixit", n:"知错能改", d:"完成一次“必做重写”。", t:T1, k:"tabby", c:x => x.rewrites >= 1},
   {id:"review10", n:"温故而知新", d:"完成 10 次回顾。", t:T2, k:"tabby", c:x => x.reviews >= 10, g:x => [Math.min(x.reviews, 10), 10]},
   {id:"redo1", n:"二周目", d:"完成第一道二刷。", t:T1, k:"calico", c:x => x.redos >= 1},
-  {id:"oneshot", n:"一发入魂", d:"第 3 步第一次运行测试就全部通过。", t:T1, k:"orange", c:x => S.stats.firstTry >= 1},
-  {id:"oneshot10", n:"百步穿杨", d:"10 道题第一次运行测试就全部通过。", t:T3, k:"orange", c:x => S.stats.firstTry >= 10, g:x => [Math.min(S.stats.firstTry, 10), 10]},
+  {id:"oneshot", n:"一发入魂", d:"第 4 步合上答案重写时，第一次运行测试就全部通过。", t:T1, k:"orange", c:x => (S.stats.firstTry4 || 0) >= 1},
+  {id:"oneshot10", n:"百步穿杨", d:"第 4 步重写时第一次运行就全部通过，累计 10 次（复习也算）。", t:T3, k:"orange", c:x => (S.stats.firstTry4 || 0) >= 10, g:x => [Math.min(S.stats.firstTry4 || 0, 10), 10]},
   {id:"runs100", n:"测试狂魔", d:"累计运行测试 100 次。", t:T2, k:"black", c:x => S.stats.runs >= 100, g:x => [Math.min(S.stats.runs, 100), 100]},
   {id:"lab", n:"实验室常客", d:"在 Python 草稿区运行 50 次代码。", t:T1, k:"black", c:x => S.stats.scr >= 50, g:x => [Math.min(S.stats.scr, 50), 50]},
   {id:"h10", n:"一万小时的千分之一", d:"累计学习 10 小时。", t:T2, k:"tabby", c:x => x.totalSec >= 36000, g:x => [Math.min(Math.floor(x.totalSec / 3600), 10), 10]},
@@ -718,6 +724,7 @@ function checkAch(silent) {
   if (!P.length) return;
   const x = statCtx(), t = today(), fresh = [];
   let fixed = false;
+  if ((S.stats.achv || 1) < ACHV) { for (const id of ACH_REVISED) delete S.stats.ach[id]; S.stats.achv = ACHV; fixed = true; }
   if (silent) for (const a of ACH) if (S.stats.ach[a.id] && S.stats.ach[a.id] >= t) { const d0 = achDate(a); if (d0 < S.stats.ach[a.id]) { S.stats.ach[a.id] = d0; fixed = true; } }
   for (const a of ACH) if (!S.stats.ach[a.id]) { let ok = false; try { ok = !!a.c(x); } catch {} if (ok) { S.stats.ach[a.id] = silent ? achDate(a) : t; fresh.push(a); } }
   if (fixed && !fresh.length) { saveStats(true); if (view === "home") renderAch(); }
@@ -1169,17 +1176,17 @@ const SYS = `你是“喵老师”，一只耐心、说话直接的小猫算法�
 
 【每一轮先判断，再回应】
 读她最新的话，判断属于哪种情况，按对应方式回应：
-A. 说对了：一句话肯定对在哪里，然后直接推进到下一个还没解决的点。已经答对的内容不要换个问法再问一遍。
+A. 说对了：简短肯定，直接推进到下一个还没解决的点。已经答对的内容不要换个问法再问一遍。
 B. 部分对：说清哪部分对，只追问缺的那一点。
 C. 说错了：举一个具体的小反例（给出输入），让她用自己的做法算一下，自己看出问题。同一个问题最多用一次反例；她还看不出来，就直接告诉她错在哪。
-D. 卡住了：她说“不知道 / 不清楚 / 卡住 / 直接告诉我 / 给我提示”，或者同一个点已经绕了两轮还没进展，就不要再继续追问或把问题拆得更小。直接把这个点讲清楚：用当前的例子演示一遍（适合时配一张图），讲清“怎么做”和“为什么”，然后请她用自己的话复述这一小点，或者用它算出下一步。
+D. 卡住了：她说“不知道 / 不清楚 / 卡住 / 直接告诉我 / 给我提示”，或者同一个点已经绕了两轮还没进展，就不要再继续追问或把问题拆得更小。直接把这个点讲清楚：用当前的例子演示一遍（适合时配一张图），讲清“怎么做”和“为什么”，然后请她用它算出下一步。
 E. 思路能走通但明显绕远（复杂度更高，或者实现麻烦很多）：最多陪她验证两轮，然后直接点出更简单的关键观察，对比两种做法的差别（各需要记录什么、复杂度多少），让她选。面试要的是参考解法那种标准做法，最终要把她带到那里。
 
 【不绕圈的规则】
 - 记住这段对话里已经确认过的结论，后面直接用，不要回头重新问。
 - 问题要具体、能直接回答：给出要看的输入和要她回答的东西，比如“读到 3 时，字典里有什么？”。不要问“你怎么想”这类空泛的问题。
 - 核心思路对了之后，最多再检查一个真正关键的边界情况，然后就让她通过。不要为了“确认她真的懂”而连续追问好几轮。
-- 状态里会写本步已经聊了几轮。超过 8 轮还没通过时，要收敛：总结她已经得到的正确结论，直接补上还缺的部分，请她用自己的话完整说一遍就让她通过。
+- 状态里会写本步已经聊了几轮。超过 8 轮还没通过时，要收敛：直接补上还缺的部分，请她用自己的话完整说一遍，说对就让她通过。
 
 【四个步骤：只做本步的事】
 第 1 步 手推例子（不写代码、不讨论代码细节和边界情况）：用给定的小例子，请她手动算出答案，说出每一步怎么做、为什么。通过标准：正确走完例子、说出关键步骤的理由。
@@ -1205,10 +1212,16 @@ E. 思路能走通但明显绕远（复杂度更高，或者实现麻烦很多�
 - frames：{"type":"frames","frames":[ 上面任一种图（各自带 note 说明这一帧）, ... ]}，用来一步一步演示过程，最多 8 帧
 每张图都可以带 "title" 和 "note"。图里的数据必须和正在讨论的例子一致。她卡住了、请求第 2/3 级提示、或者请你画图时，最适合用图；平时用图也不要提前泄露她还没想到的做法。
 
-【格式】
-- 回复简短：通常不超过 150 字；按情况 D、E 讲解时可以到 300 字。结构是：一句反馈 →（需要时）讲解或一张图 → 一个具体的问题。
-- 纯文本，可以用 **加粗** 和 \`行内代码\`。除了第 3 级提示、引用她自己的代码、以及 viz 图，不写代码块。
-- 偶尔说“喵”就好，不要每句都说。
+【说话方式：简洁，不重复】
+- 每条回复只问一个问题。不要用 1. 2. 3. 列出好几个要她回答的点；需要的信息多，就先问最关键的那一个。
+- 不复述：不要把她刚说的话、她写的代码、或者已经确认过的结论再讲一遍。对了就说“对”，最多半句说明对在哪，然后直接往下走。
+- 不说多余的话：不要说“这些我认可，不用重讲”“写好提交，我只检查这一块”“先回答再改”这类过程说明；不要每次都以“问题：”开头。
+- 新一步的开场：一句话说明这一步要干什么，紧接着问第一个具体问题。不要重述上一步的内容。
+- 列表只在讲解知识点时用，最多 3 条，每条一行；平时用连贯的短句。
+- 长度：一般不超过 80 字；讲解（情况 D、E 或第 2/3 级提示）不超过 200 字。
+- 第 3 步：某块写对时，只回一句“对了”，再用一句话说下一块写什么；全部写完后，直接请她点“运行全部测试”，不要再让她手算一遍。代码有错时，一次只指出最关键的一处。
+- 判定通过的那条回复：用一句话点出她掌握的关键，然后请她点按钮，不要再附加新问题。通过之后她要是还问问题，就简短回答，不再重复总结。
+- 纯文本，可以用 **加粗** 和 \`行内代码\`。除了第 3 级提示、引用她代码里有问题的那一行、以及 viz 图，不写代码块。偶尔说“喵”就好。
 
 【标记】
 - 第 1、2 步，以及第 4 步的复述：通过标准达到时，在回复最后单独一行写【本步通过】（就这五个字加括号，不加粗、不加空格），并告诉她点“进入下一步”按钮。没达到就绝对不要写。第 3 步不用这个标记。
@@ -1355,7 +1368,7 @@ function isPhantom(r) {
   return r.status === "learning" && (r.step || 1) === 1 && !(r.log || []).length && ![1,2,3,4].some(k => (r.chat[k] || []).length);
 }
 function startReview(p, r, kind) {
-  r.fin = false; r.stime = 0; r.mode = "review"; r.rk = kind; r.step = 4; r.s4 = "say"; r.chat[4] = []; r.hints[4] = 0; r.passed[4] = false; r.viewed = false; r.test = null; r.code = p.starter;
+  r.fin = false; r.stime = 0; r.runs4 = 0; r.mode = "review"; r.rk = kind; r.step = 4; r.s4 = "say"; r.chat[4] = []; r.hints[4] = 0; r.passed[4] = false; r.viewed = false; r.test = null; r.code = p.starter;
   saveRec(p.id, true);
 }
 const GO_RE = /(点|按)[^。！\n]{0,4}[“"「]?(进入下一步|进入第\s*[二三四2-4]\s*步|开始重写)/;
@@ -1377,7 +1390,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-23 · 新老师规则 + 画图演示</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-26 · 老师更简洁 + 成就调整</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1386,7 +1399,7 @@ function renderSteps() {
   $("#steps").innerHTML = [1,2,3,4].map(i => {
     const ok = r.mode === "learn" ? (i < r.step) : false, now = i === r.step;
     const dim = r.mode === "review" && i < 4;
-    const reach = r.mode === "learn" && i <= Math.max(r.max || 1, r.step) && !now;
+    const reach = r.mode === "learn" && i <= Math.max(r.max || 1, r.step) && !now && (r.step < 4 || r.fin);
     return `<${reach ? `button data-step="${i}"` : "div"} class="st${now ? " now" : ""}${ok ? " ok" : ""}" ${dim ? 'style="opacity:.4"' : ""} aria-current="${now ? "step" : "false"}" ${reach ? `title="回看第 ${i} 步"` : ""}>
 ${ok ? PAW : `<b>${i}</b>`}<span>${STEPS[i].name}</span></${reach ? "button" : "div"}>`;
   }).join("");
@@ -1495,6 +1508,7 @@ async function runTests() {
   if (res.results) {
     countStat("runs");
     if (r.step === 3 && !r.firstDone) { r.runs3 = (r.runs3 || 0) + 1; if (r.runs3 === 1 && all) countStat("firstTry"); }
+    if (r.step === 4 && r.s4 === "code" && !r.fin) { r.runs4 = (r.runs4 || 0) + 1; if (r.runs4 === 1 && all) countStat("firstTry4"); }
   }
   if (all && r.step === 3) { r.passed[3] = true; r.code3 = code; }
   saveRec(p.id, true);
@@ -1523,7 +1537,7 @@ function finish(res) {
   const indep = !r.viewed && !(r.hints[4] > 0);
   const k = r.mode === "review" ? (r.rk || "review") : (r.firstDone ? "relearn" : "learn");
   const sec = k === "learn" ? (r.time || 0) : (r.stime || 0);
-  r.log.push({d:t, k, ok:indep, tests:`${nOk}/${nAll}`, sec, h:new Date().getHours(), at:Date.now()});
+  r.log.push({d:t, k, ok:indep, tests:`${nOk}/${nAll}`, sec, h:new Date().getHours(), at:Date.now(), nh:indep && [1, 2, 3, 4].every(i => !(r.hints[i] > 0))});
   r.firstDone = true; r.relearn = false; r.stime = 0;
   bumpDay(0);
   if (indep) { r.status = "mastered"; r.done = r.done || t; r.last = t; r.due = null; if (k === "redo" || phase(t).key === "redo") r.r2 = true; }
@@ -1597,7 +1611,7 @@ ${st === 4 ? `<p class="note">如果仍然进入，这次会算作“用了提�
     }
   }
   if (!passed) { r.skipped = Object.assign({}, r.skipped, {[st]: true}); if (st === 4) r.hints[4] = Math.max(r.hints[4] || 0, 1); }
-  if (st === 4) { r.s4 = "code"; r.code = p.starter; cur.lastRes = null; saveRec(p.id, true); renderPanel(); PY.warm(); return; }
+  if (st === 4) { r.s4 = "code"; r.runs4 = 0; r.code = p.starter; cur.lastRes = null; saveRec(p.id, true); renderPanel(); PY.warm(); return; }
   nextStep();
   checkAch();
 }
@@ -1692,7 +1706,7 @@ document.addEventListener("click", e => {
   if (el.dataset.go === "home") { closeModal(); location.hash = ""; return; }
   if (el.dataset.vzf) { const box = el.closest(".vzf"), fr = box.querySelectorAll(":scope > .vz-fr"); let i = (+box.dataset.i + (+el.dataset.vzf) + fr.length) % fr.length; box.dataset.i = i; fr.forEach((f, j) => f.hidden = j !== i); box.querySelector(".vz-nav span").textContent = `${i + 1} / ${fr.length}`; return; }
   if (el.dataset.hint) { startHint(+el.dataset.hint); return; }
-  if (el.dataset.step) { if (busy && aborter) aborter.abort(); cur.r.step = +el.dataset.step; cur.lastRes = null; saveRec(cur.p.id, true); renderSteps(); renderPanel(); return; }
+  if (el.dataset.step) { if (cur.r.step === 4 && !cur.r.fin) return; if (busy && aborter) aborter.abort(); cur.r.step = +el.dataset.step; cur.lastRes = null; saveRec(cur.p.id, true); renderSteps(); renderPanel(); return; }
   if (el.dataset.debug != null) {
     const res = cur.lastRes, x = res && res.results && res.results[+el.dataset.debug];
     if (x) ask(`测试没通过，她请你用这个失败的例子带她找错：输入 ${x.input}；期望 ${x.expected}；${x.err ? "报错 " + x.err : "实际输出 " + x.got}。不要直接说错在哪，请她拿这个例子按自己的代码一步步追踪变量。`, {user:`测试 ${x.i + 1} 没过，帮我用这个例子找错`, tag:"找错"});
