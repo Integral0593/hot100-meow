@@ -157,6 +157,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
  <section class="sec" aria-labelledby="t-today">
   <h2 id="t-today"><svg class="paw" viewBox="0 0 24 24"><use href="#i-paw"/></svg>今日任务</h2>
   <div class="tasks" id="tasks"></div>
+  <p class="note" id="rvNote" style="margin-top:10px"></p>
+  <p class="note" style="margin-top:2px">复习规则：学完第 2 天合上答案重做一次，一周后再只复述一次思路，两次都顺利就算巩固；中途卡住会从头再来。</p>
  </section>
 
  <section class="sec" aria-labelledby="t-prog">
@@ -184,12 +186,13 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 
  <div class="settings">
   <label>一刷每天新题 <select id="dailySel"><option value="3">3 道</option><option value="4">4 道</option></select></label>
+  <label>每天复习最多 <select id="rmaxSel"><option value="2">2 道</option><option value="3">3 道</option><option value="4">4 道</option><option value="6">6 道</option></select></label>
   <button id="bkBtn" style="min-height:40px;padding:4px 14px">导出 / 导入进度</button>
   <button id="aiBtn" class="soft" style="min-height:40px;padding:4px 14px" hidden>AI 设置</button><span id="aiNote"></span>
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-26 · 老师更简洁 + 成就调整</div>
+ <div class="ver">版本 2026-12-26b · 间隔复习</div>
 </main>
 </div>
 
@@ -664,7 +667,7 @@ function statCtx(upTo) {
   const totalSec = Object.values(days).reduce((a, v) => a + v, 0);
   const learnAll = logs.filter(l => l.k === "learn");
   return {t, recs, logs, learnOk, days, mastered:mset.size, learned:upTo ? new Set(logs.map(l => l.p.id)).size : recs.filter(x => x.r.status !== "new").length, byCat, catsDone:byCat.filter(x => x.m === x.n).length,
-    hardM:recs.filter(x => isM(x) && x.p.d === "困难").length, fastMH:logs.some(l => l.ok && l.k !== "learn" && l.k !== "relearn" && l.p.d !== "简单" && l.sec > 0 && l.sec <= 600),
+    hardM:recs.filter(x => isM(x) && x.p.d === "困难").length, fastMH:logs.some(l => l.ok && !l.light && l.k !== "learn" && l.k !== "relearn" && l.p.d !== "简单" && l.sec > 0 && l.sec <= 600),
     grit:learnOk.some(l => (l.sec || 0) >= 5400), maxDayAll:Math.max(0, ...Object.values(perDayAll)), night:logs.some(l => l.h != null && l.h < 5), early:logs.some(l => l.h != null && l.h >= 5 && l.h < 8),
     maxDay:Math.max(0, ...Object.values(perDay)), bestRun, streak, longest, activeDays:active,
     rewrites:logs.filter(l => l.k === "rewrite" && l.ok).length, reviews:logs.filter(l => l.k === "review" && l.ok).length, redos:logs.filter(l => l.k === "redo" && l.ok).length,
@@ -752,17 +755,31 @@ function phase(t = today()) {
   return {key:"keep", name:"保持手感", end:"2027-04-30", daily:2, text:"每天 2 题，笔试前做真题"};
 }
 function logged(r, t, k) { return r.log.some(l => l.d === t && (!k || l.k === k)); }
+/* 间隔复习：学完第 2 天合上答案重做一次 → 一周后只复述思路 → 巩固（二刷再统一过一遍）。全部由完成记录推算。 */
+function sched(r) {
+  let rs = null, lastOk = null, lastFail = null;
+  for (const l of r.log) {
+    if (l.k === "learn" || l.k === "relearn") { if (l.ok) { rs = 0; lastOk = l.d; } else { rs = null; lastFail = l.d; } }
+    else if (l.k === "rewrite") { if (l.ok) { rs = 1; lastOk = l.d; } else { rs = null; lastFail = l.d; } }
+    else if (l.k === "review") { if (l.ok) { rs = Math.min((rs == null ? 0 : rs) + 1, 2); lastOk = l.d; } else { rs = null; lastFail = l.d; } }
+    else if (l.k === "redo") { if (l.ok) { rs = 2; lastOk = l.d; } else { rs = null; lastFail = l.d; } }
+  }
+  if (r.status !== "mastered") return {rs:null, rdue:null};
+  if (rs == null) return {rs:0, rdue:addDays(lastFail || lastOk || r.last || today(), 1)};
+  return {rs, rdue:rs === 0 ? addDays(lastOk, 1) : rs === 1 ? addDays(lastOk, 7) : null};
+}
 function plan() {
   const t = today(), ph = phase(t), items = [], seen = new Set();
   const push = (p, k, done) => { if (!seen.has(p.id)) { seen.add(p.id); items.push({p, k, done}); } };
   for (const p of P) { const r = rec(p.id); if (r.status === "rewrite" && r.due && r.due <= t) push(p, "rewrite", false); else if (logged(r, t, "rewrite")) push(p, "rewrite", true); }
-  const rv = P.find(p => logged(rec(p.id), t, "review"));
-  if (rv) push(rv, "review", true);
-  else {
-    const c = P.filter(p => { const r = rec(p.id); return r.status === "mastered" && (r.last || "") < t && !seen.has(p.id); })
-      .sort((a, b) => (rec(a.id).last || "").localeCompare(rec(b.id).last || ""))[0];
-    if (c) push(c, "review", false);
-  }
+  const rmax = +S.settings.rmax || 3;
+  let rcnt = 0;
+  for (const p of P) { if (seen.has(p.id)) continue; const l = rec(p.id).log.find(l => l.d === t && l.k === "review"); if (l) { push(p, l.light ? "quick" : "review", true); rcnt++; } }
+  const due = P.map(p => ({p, s:sched(rec(p.id))})).filter(x => x.s.rdue && x.s.rdue <= t && !seen.has(x.p.id))
+    .sort((a, b) => a.s.rs - b.s.rs || a.s.rdue.localeCompare(b.s.rdue) || a.p.id - b.p.id);
+  S.queue = {due:due.length, overdue:due.filter(x => x.s.rdue < t).length, doneToday:rcnt, max:rmax,
+    consolidated:P.filter(p => rec(p.id).status === "mastered" && sched(rec(p.id)).rs === 2).length};
+  for (const x of due) { if (rcnt >= rmax) break; push(x.p, x.s.rs >= 1 ? "quick" : "review", false); rcnt++; }
   const want = ph.daily;
   let cnt = 0;
   if (ph.key === "redo") {
@@ -782,7 +799,7 @@ function plan() {
 
 /* ---------- 首页 ---------- */
 
-const KIND = {rewrite:["必做：昨天看过答案，今天重写", "sad"], review:["先回顾一题（合上答案重做）", "sleep"], new:["新题", "normal"], redo:["二刷：合上答案重做", "think"]};
+const KIND = {rewrite:["必做：昨天没独立完成，今天重写", "sad"], review:["回顾：学完第 2 天，合上答案重做", "sleep"], quick:["一周回顾：只复述思路，不写代码", "think"], new:["新题", "normal"], redo:["二刷：合上答案重做", "think"]};
 function renderHome() {
   const t = today(), ph = phase(t), items = plan();
   const mastered = P.filter(p => rec(p.id).status === "mastered").length;
@@ -821,6 +838,8 @@ function renderHome() {
     }).join("")}</ul></div>`;
   }).join("") || `<div class="empty">${catSVG("sleep", 56, "white")}<div>这里还没有题目。</div></div>`;
   $("#dailySel").value = String(S.settings.daily || 3);
+  $("#rmaxSel").value = String(S.settings.rmax || 3);
+  const q = S.queue || {}; $("#rvNote").innerHTML = q.due || q.doneToday ? `复习：今天到期 <b>${q.due + q.doneToday}</b> 题${q.overdue ? `（其中积压 ${q.overdue} 题）` : ""}，每天最多安排 ${q.max} 题，没排上的明天优先。已巩固 ${q.consolidated} 题。` : `复习：今天没有到期的题。已巩固 ${q.consolidated || 0} 题。`;
   renderStats(); renderAch();
 }
 
@@ -1349,7 +1368,7 @@ function openProblem(id, kind, silent) {
   const r = rec(id), t = today();
   if (kind === "new") touch(p, r);
   else if (r.status === "new") { r.step = 1; r.mode = "learn"; if (!r.code) r.code = p.starter; }
-  else if (kind === "review" || kind === "rewrite" || kind === "redo") {
+  else if (kind === "review" || kind === "quick" || kind === "rewrite" || kind === "redo") {
     startReview(p, r, kind);
   }
   cur = {p, r};
@@ -1390,7 +1409,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-26 · 老师更简洁 + 成就调整</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-26b · 间隔复习</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1416,10 +1435,10 @@ function renderPanel() {
   const t = today();
   const over30 = timerMode(r) === "first" && r.time >= 1800 && !r.viewed;
   let goalTitle = `第 ${st} 步 · ${STEPS[st].name}`, goalText = STEPS[st].goal;
-  if (st === 4) goalText = r.s4 === "say" ? "合上答案：先用自己的话完整复述思路。这一步喵老师不会主动提示。" : "复述通过！现在在空白编辑器里从头写一遍，全部测试通过才算掌握。";
-  if (r.mode === "review") goalTitle = (r.rk === "rewrite" ? "重写" : r.rk === "redo" ? "二刷" : "回顾") + " · 合上答案重做";
+  if (st === 4) goalText = r.mode === "review" && r.rk === "quick" ? "不看任何东西，用自己的话把完整思路讲一遍。老师确认讲对了，这题就巩固了，不用写代码。" : r.s4 === "say" ? "合上答案：先用自己的话完整复述思路。这一步喵老师不会主动提示。" : "复述通过！现在在空白编辑器里从头写一遍，全部测试通过才算掌握。";
+  if (r.mode === "review") goalTitle = r.rk === "quick" ? "一周回顾 · 只复述思路" : (r.rk === "rewrite" ? "重写" : r.rk === "redo" ? "二刷" : "回顾") + " · 合上答案重做";
   const passed = r.passed[st];
-  const nextLabel = st < 3 ? `进入第 ${st + 1} 步 →` : st === 3 ? "进入第 4 步：合上答案 →" : r.s4 === "say" ? "开始重写代码 →" : "";
+  const nextLabel = st < 3 ? `进入第 ${st + 1} 步 →` : st === 3 ? "进入第 4 步：合上答案 →" : r.s4 === "say" ? (r.mode === "review" && r.rk === "quick" ? "完成回顾 →" : "开始重写代码 →") : "";
   const okNote = st === 3 ? (passed ? "测试已全部通过" : "测试全过后再进入最好") : st === 4 && r.s4 === "code" ? "" : (passed ? "老师已确认通过" : "觉得完成了就点右边，老师会先检查一下");
   const next = nextLabel ? `<div class="gonext"><span class="note ${passed ? "ok-t" : ""}">${passed ? "✓ " : ""}${okNote}</span><button class="${passed ? "pri" : "soft"}" id="goNext">${nextLabel}</button></div>` : "";
   const emptyChat = !hist.length && !busy;
@@ -1546,8 +1565,18 @@ function finish(res) {
   saveRec(p.id, true);
   modal(`<div class="card celebrate"><div class="parade">${KORDER.map((k, i) => catSVG("happy", i === 2 ? 96 : 64, k)).join("")}</div><h2>${indep ? "独立完成，掌握啦！" : "写对了！"}</h2>
 <p class="ok-t"><b>Python 实际运行了 ${nAll} 个测试，${nOk}/${nAll} 全部通过</b></p>
-<p>${indep ? "这题已经标为“已掌握”，之后会安排回顾。" : (r.viewed ? "因为看过答案，" : "因为第 4 步用了提示，") + "明天首页会让你再重写一次，独立写出来才算掌握。"}</p>
+<p>${indep ? (k === "review" ? "回顾过关！一周后会请你再复述一次思路。" : "这题已经标为“已掌握”，明天会安排一次合上答案重做。") : (r.viewed ? "因为看过答案，" : "因为第 4 步用了提示，") + "明天首页会让你再重写一次，独立写出来才算掌握。"}</p>
 <div class="row" style="justify-content:center"><button data-close>看测试详情</button><button class="pri" data-go="home">回首页</button></div></div>`);
+}
+function finishQuick(ok) {
+  const {p, r} = cur, t = today();
+  r.log.push({d:t, k:"review", light:true, ok, sec:r.stime || 0, h:new Date().getHours(), at:Date.now()});
+  r.last = t; r.stime = 0; r.mode = "learn"; r.fin = true; r.step = 4; r.s4 = "code";
+  if (!ok) r.flagged = true;
+  bumpDay(0); saveRec(p.id, true); checkAch();
+  modal(`<div class="card celebrate">${catSVG(ok ? "happy" : "think", 96, kindFor(p.id))}<h2>${ok ? "复述过关，这题巩固啦！" : "复述完成"}</h2>
+<p>${ok ? "一刷期间不会再安排这道题，二月二刷时会再过一遍。" : "这次用了提示，明天会安排一次完整的合上答案重做。"}</p>
+<div class="row" style="justify-content:center"><button class="pri" data-go="home">回首页</button></div></div>`);
 }
 function modal(html) { const m = $("#modal"); m.innerHTML = html; m.hidden = false; const b = m.querySelector("button"); if (b) b.focus(); }
 function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; if (view === "home" && S.ready) renderHome(); }
@@ -1611,6 +1640,7 @@ ${st === 4 ? `<p class="note">如果仍然进入，这次会算作“用了提�
     }
   }
   if (!passed) { r.skipped = Object.assign({}, r.skipped, {[st]: true}); if (st === 4) r.hints[4] = Math.max(r.hints[4] || 0, 1); }
+  if (st === 4 && r.mode === "review" && r.rk === "quick") { finishQuick(passed && !(r.hints[4] > 0)); return; }
   if (st === 4) { r.s4 = "code"; r.runs4 = 0; r.code = p.starter; cur.lastRes = null; saveRec(p.id, true); renderPanel(); PY.warm(); return; }
   nextStep();
   checkAch();
@@ -1786,6 +1816,7 @@ document.addEventListener("keydown", e => {
   if (e.target.id === "say" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#sendBtn").click(); }
 });
 $("#dailySel").addEventListener("change", e => { S.settings.daily = +e.target.value; saveSettings(); renderHome(); });
+$("#rmaxSel").addEventListener("change", e => { S.settings.rmax = +e.target.value; saveSettings(); renderHome(); });
 addEventListener("claude:export", e => e.detail.setRows("#groups", P.map(p => ({"题号":p.id, "题目":p.t, "题型":p.cat, "难度":p.d, "状态":STATUS[rec(p.id).status], "错题":rec(p.id).flagged ? "是" : "", "力扣链接":"https://leetcode.cn/problems/" + p.slug + "/"}))));
 
 function route() {
