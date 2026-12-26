@@ -185,14 +185,16 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
  </section>
 
  <div class="settings">
-  <label>一刷每天新题 <select id="dailySel"><option value="3">3 道</option><option value="4">4 道</option></select></label>
-  <label>每天复习最多 <select id="rmaxSel"><option value="2">2 道</option><option value="3">3 道</option><option value="4">4 道</option><option value="6">6 道</option></select></label>
+  <div class="sliders">
+   <label class="sld">一刷每天新题 <input type="range" id="dailyRange" min="1" max="6" step="1"><output id="dailyOut"></output></label>
+   <label class="sld">每天复习最多 <input type="range" id="rmaxRange" min="0" max="10" step="1"><output id="rmaxOut"></output></label>
+  </div>
   <button id="bkBtn" style="min-height:40px;padding:4px 14px">导出 / 导入进度</button>
   <button id="aiBtn" class="soft" style="min-height:40px;padding:4px 14px" hidden>AI 设置</button><span id="aiNote"></span>
   <span id="storeNote">正在读取进度…</span>
  </div>
  <div class="crew" id="crew"></div>
- <div class="ver">版本 2026-12-26b · 间隔复习</div>
+ <div class="ver">版本 2026-12-26c · 滑条 + 暂停计时</div>
 </main>
 </div>
 
@@ -313,6 +315,11 @@ button.soft{background:var(--bg);border:2px solid var(--teal);color:var(--teal);
 .vz-grid{border-collapse:collapse;font-family:"JetBrains Mono",monospace;font-size:14px}.vz-grid td{border:1.5px solid var(--line);padding:5px 9px;text-align:center;background:var(--bg)}.vz-grid td.hl{background:var(--fur);color:#2b1a0e;font-weight:700}
 .vz-nav{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}.vz-nav button{min-height:34px;padding:2px 12px;font-size:13px}
 .vz-empty{color:var(--mut);font-size:13px}
+.sliders{display:flex;flex-wrap:wrap;gap:10px 28px}
+.sld{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.sld input[type=range]{width:min(220px,45vw);accent-color:var(--teal);min-height:44px}
+.sld output{min-width:5.5em;font-weight:700;color:var(--teal)}
+.pausebtn{min-height:36px!important;padding:2px 12px!important}
 .waitbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.waitbar button{min-height:36px;padding:2px 14px;font-size:14px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
 </style>
@@ -772,7 +779,7 @@ function plan() {
   const t = today(), ph = phase(t), items = [], seen = new Set();
   const push = (p, k, done) => { if (!seen.has(p.id)) { seen.add(p.id); items.push({p, k, done}); } };
   for (const p of P) { const r = rec(p.id); if (r.status === "rewrite" && r.due && r.due <= t) push(p, "rewrite", false); else if (logged(r, t, "rewrite")) push(p, "rewrite", true); }
-  const rmax = +S.settings.rmax || 3;
+  const rmax = S.settings.rmax != null ? +S.settings.rmax : 3;
   let rcnt = 0;
   for (const p of P) { if (seen.has(p.id)) continue; const l = rec(p.id).log.find(l => l.d === t && l.k === "review"); if (l) { push(p, l.light ? "quick" : "review", true); rcnt++; } }
   const due = P.map(p => ({p, s:sched(rec(p.id))})).filter(x => x.s.rdue && x.s.rdue <= t && !seen.has(x.p.id))
@@ -837,8 +844,8 @@ function renderHome() {
       return `<li><a href="#p-${p.id}"><span class="num">${p.id}</span><span class="nm">${esc(p.t)}</span>${r.flagged ? '<span class="flag">错题</span>' : ""}<span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span></a></li>`;
     }).join("")}</ul></div>`;
   }).join("") || `<div class="empty">${catSVG("sleep", 56, "white")}<div>这里还没有题目。</div></div>`;
-  $("#dailySel").value = String(S.settings.daily || 3);
-  $("#rmaxSel").value = String(S.settings.rmax || 3);
+  $("#dailyRange").value = String(S.settings.daily || 3); $("#dailyOut").textContent = (S.settings.daily || 3) + " 道";
+  const rmx = S.settings.rmax != null ? +S.settings.rmax : 3; $("#rmaxRange").value = String(rmx); $("#rmaxOut").textContent = rmx ? rmx + " 道" : "今天不复习";
   const q = S.queue || {}; $("#rvNote").innerHTML = q.due || q.doneToday ? `复习：今天到期 <b>${q.due + q.doneToday}</b> 题${q.overdue ? `（其中积压 ${q.overdue} 题）` : ""}，每天最多安排 ${q.max} 题，没排上的明天优先。已巩固 ${q.consolidated} 题。` : `复习：今天没有到期的题。已巩固 ${q.consolidated || 0} 题。`;
   renderStats(); renderAch();
 }
@@ -1399,7 +1406,7 @@ function renderProblem() {
   }
   $("#ptop").innerHTML = `<a class="back" href="#">← 首页</a><h1>${p.id}. ${esc(p.t)}</h1>
 <span class="chip">${esc(p.cat)}</span><span class="chip d-${p.d}">${p.d}</span><span class="chip s-${r.status}">${STATUS[r.status]}</span>
-<span class="timer" id="timer" title="首刷和每次复习分开计时；只在你操作这个窗口时计时"></span>
+<span class="timer" id="timer" title="首刷和每次复习分开计时；只在你操作这个窗口时计时"></span><button id="pauseBtn" class="pausebtn"></button>
 <button id="flagBtn" aria-pressed="${r.flagged}">${r.flagged ? "已标为错题" : "标为错题"}</button>${claudeSample === null ? `<button id="aiBtn2">AI 设置</button>` : ""}
 <a href="https://leetcode.cn/problems/${esc(p.slug)}/" target="_blank" rel="noopener" style="color:var(--bandink)">力扣原题 ↗</a>`;
   tick(true);
@@ -1409,7 +1416,7 @@ function renderProblem() {
 <div class="desc">${esc(p.desc)}</div><div class="en" lang="en">${esc(p.en || "")}</div>${exs}
 <div class="sidebtns">${r.status === "mastered" || r.status === "rewrite" ? `<button id="reviewBtn" class="pri">回顾一次：合上答案重做</button><button id="relearnBtn">从第 1 步重新学</button>` : ""}
 <button id="refBtn">看参考答案</button></div>
-<p class="note" style="margin-top:12px">版本 2026-12-26b · 间隔复习</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
+<p class="note" style="margin-top:12px">版本 2026-12-26c · 滑条 + 暂停计时</p><p class="note" style="margin-top:4px">按计划：一道题 30 分钟做不出来就可以看答案，但第二天要重写。看过答案的题会进错题本。</p>`;
   renderPanel();
   PY.warm();
 }
@@ -1538,6 +1545,7 @@ async function runTests() {
 }
 /* 计时：首刷一段；每次复习 / 重写 / 二刷 / 重学各一段；做完首刷后只看题不计时 */
 function timerMode(r) {
+  if (r.status === "new") return "idle";
   if (r.mode === "review" && !r.fin) return "session";
   if (!r.firstDone) return "first";
   if (r.relearn && !r.fin) return "session";
@@ -1546,6 +1554,7 @@ function timerMode(r) {
 const SESSION_NAME = {review:"本次回顾", rewrite:"本次重写", redo:"本次二刷"};
 function timerLabel(r) {
   const m = timerMode(r), f = s => `${Math.floor(s / 60)}:${pad(s % 60)}`;
+  if (m === "idle") return "开始学习后计时";
   if (m === "first") return `首刷用时 ${f(r.time || 0)}`;
   if (m === "session") return `${r.mode === "review" ? (SESSION_NAME[r.rk] || "本次回顾") : "本次重学"} ${f(r.stime || 0)}`;
   return `首刷用时 ${f(r.time || 0)} · 已完成`;
@@ -1707,7 +1716,7 @@ let tickN = 0;
 function tick(render) {
   if (!cur || view !== "prob") return;
   const tmode = timerMode(cur.r);
-  if (!render && tmode !== "paused" && document.visibilityState === "visible" && document.hasFocus()) {
+  if (!render && tmode !== "paused" && tmode !== "idle" && !cur.paused && document.visibilityState === "visible" && document.hasFocus()) {
     if (tmode === "first") cur.r.time = (cur.r.time || 0) + 1; else cur.r.stime = (cur.r.stime || 0) + 1;
     bumpDay(1);
     if (++tickN % 30 === 0) saveRec(cur.p.id);
@@ -1716,7 +1725,8 @@ function tick(render) {
   if (busy) { const w = Math.round((Date.now() - busySince) / 1000), wt = $("#waitT"), wh = $("#waitHint");
     if (wt) wt.textContent = `老师在想…已等 ${w} 秒`;
     if (wh && w >= 20) wh.textContent = "等太久的话：先看看 Claude 有没有弹出“允许本页使用 Claude”的授权提示，点允许；或者点“停止”再发一次。"; }
-  const tm = $("#timer"); if (tm) { tm.textContent = timerLabel(cur.r); tm.classList.toggle("paused", tmode === "paused"); }
+  const tm = $("#timer"); if (tm) { tm.textContent = (cur.paused && tmode !== "paused" ? "⏸ " : "") + timerLabel(cur.r) + (cur.paused && tmode !== "paused" ? "（已暂停）" : ""); tm.classList.toggle("paused", tmode === "paused" || !!cur.paused); }
+  const pb = $("#pauseBtn"); if (pb) { pb.hidden = tmode === "paused" || tmode === "idle"; const t2 = cur.paused ? "继续计时" : "暂停计时"; if (pb.textContent !== t2) pb.textContent = t2; pb.setAttribute("aria-pressed", String(!!cur.paused)); }
 }
 setInterval(() => tick(false), 1000);
 
@@ -1780,6 +1790,7 @@ document.addEventListener("click", e => {
         .catch(e => { msg.className = "note bad-t"; msg.textContent = (AI_ERR[e.code] || "测试失败。") + (e.message ? "（" + e.message + "）" : ""); });
       break;
     }
+    case "pauseBtn": cur.paused = !cur.paused; if (!cur.paused) saveRec(cur.p.id); tick(true); toast(cur.paused ? "计时已暂停，回来点“继续计时”" : "继续计时"); break;
     case "achMore": achAll = !achAll; renderAch(); break;
     case "scRun": runScratch(); break;
     case "scReset": PY.reset().catch(() => {}); cur.scOut = '<span class="m">变量已清空。</span>'; $("#scOut").innerHTML = cur.scOut; break;
@@ -1815,8 +1826,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#modal").hidden) closeModal();
   if (e.target.id === "say" && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#sendBtn").click(); }
 });
-$("#dailySel").addEventListener("change", e => { S.settings.daily = +e.target.value; saveSettings(); renderHome(); });
-$("#rmaxSel").addEventListener("change", e => { S.settings.rmax = +e.target.value; saveSettings(); renderHome(); });
+$("#dailyRange").addEventListener("input", e => { $("#dailyOut").textContent = e.target.value + " 道"; });
+$("#rmaxRange").addEventListener("input", e => { $("#rmaxOut").textContent = +e.target.value ? e.target.value + " 道" : "今天不复习"; });
+$("#dailyRange").addEventListener("change", e => { S.settings.daily = +e.target.value; saveSettings(); renderHome(); });
+$("#rmaxRange").addEventListener("change", e => { S.settings.rmax = +e.target.value; saveSettings(); renderHome(); });
 addEventListener("claude:export", e => e.detail.setRows("#groups", P.map(p => ({"题号":p.id, "题目":p.t, "题型":p.cat, "难度":p.d, "状态":STATUS[rec(p.id).status], "错题":rec(p.id).flagged ? "是" : "", "力扣链接":"https://leetcode.cn/problems/" + p.slug + "/"}))));
 
 function route() {
